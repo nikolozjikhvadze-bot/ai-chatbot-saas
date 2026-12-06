@@ -35,6 +35,7 @@ export default function ProjectDetailPage() {
   const [copiedTerminal, setCopiedTerminal] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [copiedMobileUrl, setCopiedMobileUrl] = useState(false);
+  const [copiedMobileExample, setCopiedMobileExample] = useState(false);
   const [copiedMobileApi, setCopiedMobileApi] = useState(false);
   const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'code'>('embed');
 
@@ -171,6 +172,35 @@ export default function ProjectDetailPage() {
   const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourbot.site';
   const embedScript = `<script src="${appUrl}/widget.js" data-bot-id="${project.bot_id}" async></script>`;
   const mobileEmbedUrl = `${appUrl}/embed/${project.bot_id}`;
+  const mobileWebViewExample = `import React, { useState } from 'react';
+import { Modal, TouchableOpacity, Text, View, SafeAreaView } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+export function YourBotFloatingChat() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        style={{ position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: '#7c3aed', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text style={{ fontSize: 22 }}>💬</Text>
+      </TouchableOpacity>
+
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#08070c' }}>
+          <View style={{ padding: 12, alignItems: 'flex-end' }}>
+            <TouchableOpacity onPress={() => setOpen(false)}>
+              <Text style={{ color: '#fff', fontSize: 16 }}>✕ Close</Text>
+            </TouchableOpacity>
+          </View>
+          <WebView source={{ uri: "${mobileEmbedUrl}" }} style={{ flex: 1 }} />
+        </SafeAreaView>
+      </Modal>
+    </>
+  );
+}`;
   const mobileApiSnippet = `const res = await fetch("${appUrl}/api/relay/${project.bot_id}", {
   method: "POST",
   headers: {
@@ -297,11 +327,13 @@ const { reply } = await res.json();`;
         {activeTab === 'mobile' && (
           <div className="space-y-6">
             {/* WebView Option */}
-            <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-4 shadow-2xl">
-              <h3 className="text-lg font-bold text-white">Option 1: WebView URL (React Native, Flutter, iOS, Android)</h3>
-              <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-                Open this URL inside any mobile app WebView component for an instant, full-screen AI chat UI:
-              </p>
+            <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-5 shadow-2xl">
+              <div>
+                <h3 className="text-lg font-bold text-white">Option 1: WebView URL (React Native, Flutter, iOS, Android)</h3>
+                <p className="text-xs sm:text-sm text-white/60 leading-relaxed mt-1">
+                  Open this URL inside any mobile app WebView component for an instant AI chat UI:
+                </p>
+              </div>
               <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
                 <code className="select-all">{mobileEmbedUrl}</code>
                 <button
@@ -314,6 +346,27 @@ const { reply } = await res.json();`;
                 >
                   {copiedMobileUrl ? '✓ Copied' : 'Copy URL'}
                 </button>
+              </div>
+
+              <div className="pt-2 space-y-2">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-xs font-medium text-white/70">
+                    Example (React Native floating button + popup chat):
+                  </p>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(mobileWebViewExample);
+                      setCopiedMobileExample(true);
+                      setTimeout(() => setCopiedMobileExample(false), 2000);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition cursor-pointer"
+                  >
+                    {copiedMobileExample ? '✓ Copied Example' : '📋 Copy Example'}
+                  </button>
+                </div>
+                <pre className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
+                  {mobileWebViewExample}
+                </pre>
               </div>
             </div>
 
