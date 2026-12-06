@@ -138,7 +138,7 @@ JSON სტრუქტურა ზუსტად ასეთი უნდა
         config: {
           responseMimeType: "application/json",
           responseSchema: {
-            Type: Type.OBJECT,
+            type: Type.OBJECT,
             properties: {
               analysis: { type: Type.STRING },
               filesToCreate: {
