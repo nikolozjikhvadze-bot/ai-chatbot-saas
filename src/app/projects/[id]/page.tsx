@@ -20,6 +20,7 @@ interface AnalyticsData {
   questionsLast7Days: number;
   topQuestions: { question: string; count: number; lastAskedAt: string }[];
   recentQuestions: { question: string; created_at: string }[];
+  mobileApiKey?: string;
 }
 
 export default function ProjectDetailPage() {
@@ -33,7 +34,9 @@ export default function ProjectDetailPage() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copiedTerminal, setCopiedTerminal] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
-  const [activeTab, setActiveTab] = useState<'embed' | 'analytics' | 'code'>('embed');
+  const [copiedMobileUrl, setCopiedMobileUrl] = useState(false);
+  const [copiedMobileApi, setCopiedMobileApi] = useState(false);
+  const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'code'>('embed');
 
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -167,6 +170,20 @@ export default function ProjectDetailPage() {
 
   const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourbot.site';
   const embedScript = `<script src="${appUrl}/widget.js" data-bot-id="${project.bot_id}" async></script>`;
+  const mobileEmbedUrl = `${appUrl}/embed/${project.bot_id}`;
+  const mobileApiSnippet = `const res = await fetch("${appUrl}/api/relay/${project.bot_id}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-api-key": "${analytics?.mobileApiKey || 'YOUR_MOBILE_API_KEY'}"
+  },
+  body: JSON.stringify({
+    message: "Hello!",
+    visitorId: "user_123",
+    history: []
+  })
+});
+const { reply } = await res.json();`;
   const terminalCommand = "rm -rf .next && npm run dev";
 
   return (
@@ -223,6 +240,16 @@ export default function ProjectDetailPage() {
             {t('tabEmbedWidget') || '🌐 Website Embed Widget'}
           </button>
           <button
+            onClick={() => setActiveTab('mobile')}
+            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeTab === 'mobile'
+                ? 'border-violet-500 text-white'
+                : 'border-transparent text-white/40 hover:text-white/70'
+            }`}
+          >
+            📱 Mobile App
+          </button>
+          <button
             onClick={() => { setActiveTab('analytics'); loadAnalytics(); }}
             className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
               activeTab === 'analytics'
@@ -266,7 +293,59 @@ export default function ProjectDetailPage() {
           </div>
         )}
 
-        {/* Tab 2: Bot Analytics */}
+        {/* Tab 2: Mobile App */}
+        {activeTab === 'mobile' && (
+          <div className="space-y-6">
+            {/* WebView Option */}
+            <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-4 shadow-2xl">
+              <h3 className="text-lg font-bold text-white">Option 1: WebView URL (React Native, Flutter, iOS, Android)</h3>
+              <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
+                Open this URL inside any mobile app WebView component for an instant, full-screen AI chat UI:
+              </p>
+              <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
+                <code className="select-all">{mobileEmbedUrl}</code>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(mobileEmbedUrl);
+                    setCopiedMobileUrl(true);
+                    setTimeout(() => setCopiedMobileUrl(false), 2000);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 cursor-pointer"
+                >
+                  {copiedMobileUrl ? '✓ Copied' : 'Copy URL'}
+                </button>
+              </div>
+            </div>
+
+            {/* Native REST API Option */}
+            <div className="p-6 md:p-8 rounded-3xl border border-white/10 bg-[#0d0c14] space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <h3 className="text-lg font-bold text-white">Option 2: Native Mobile REST API</h3>
+                  <p className="text-xs sm:text-sm text-white/60 mt-1">
+                    Build your own custom native UI in Swift, Kotlin, Flutter, or React Native using this endpoint and API key:
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(mobileApiSnippet);
+                    setCopiedMobileApi(true);
+                    setTimeout(() => setCopiedMobileApi(false), 2000);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition cursor-pointer"
+                >
+                  {copiedMobileApi ? '✓ Copied Code' : '📋 Copy API Code'}
+                </button>
+              </div>
+
+              <pre className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
+                {mobileApiSnippet}
+              </pre>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 3: Bot Analytics */}
         {activeTab === 'analytics' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -280,7 +359,6 @@ export default function ProjectDetailPage() {
               </button>
             </div>
 
-            {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
                 <p className="text-xs text-white/50 mb-1">Unique Visitors (Users)</p>
@@ -296,7 +374,6 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            {/* Top & Recent Questions */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="p-6 rounded-2xl border border-white/10 bg-[#0d0c14] space-y-4">
                 <h4 className="text-sm font-semibold text-white">🔥 Most Frequent Questions</h4>
@@ -343,7 +420,7 @@ export default function ProjectDetailPage() {
           </div>
         )}
 
-        {/* Tab 3: Developer Code */}
+        {/* Tab 4: Developer Code */}
         {activeTab === 'code' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 gap-6">

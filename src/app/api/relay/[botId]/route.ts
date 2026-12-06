@@ -14,6 +14,11 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
 
+function getMobileApiKey(botId: string): string {
+  const secret = process.env.MOBILE_API_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  return crypto.createHmac("sha256", secret).update(botId).digest("hex").slice(0, 32);
+}
+
 function normalizeOrigin(origin: string | null): string | null {
   if (!origin) return null;
   try {
@@ -26,9 +31,9 @@ function normalizeOrigin(origin: string | null): string | null {
 
 function corsHeaders(allowedOrigin: string | null): HeadersInit {
   return {
-    "Access-Control-Allow-Origin": allowedOrigin ?? "null",
+    "Access-Control-Allow-Origin": allowedOrigin ?? "*",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, x-api-key",
     Vary: "Origin",
   };
 }
@@ -44,16 +49,18 @@ export async function OPTIONS(
   if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter, corsHeaders(origin));
 
   const { botId } = await params;
+  const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");
   const isLocalhost = origin?.includes("localhost") || origin?.includes("127.0.0.1");
+  const isAppOrigin = Boolean(appOrigin && origin === appOrigin);
 
-  if (z.string().uuid().safeParse(botId).success) {
+  if (z.string().uuid().safeParse(botId).success && !isLocalhost && !isAppOrigin) {
     const { data: bot } = await supabaseAdmin
       .from("bots")
       .select("allowed_origin")
       .eq("id", botId)
       .maybeSingle();
 
-    if (bot?.allowed_origin && bot.allowed_origin !== origin && !isLocalhost) {
+    if (bot?.allowed_origin && bot.allowed_origin !== origin) {
       return new NextResponse(null, { status: 403 });
     }
   }
@@ -137,9 +144,13 @@ export async function POST(
     );
   }
 
+  const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");
   const isLocalhost = origin?.includes("localhost") || origin?.includes("127.0.0.1");
+  const isAppOrigin = Boolean(appOrigin && origin === appOrigin);
+  const apiKey = req.headers.get("x-api-key");
+  const isValidMobileKey = Boolean(apiKey && apiKey === getMobileApiKey(botId));
 
-  if (!isLocalhost) {
+  if (!isLocalhost && !isAppOrigin && !isValidMobileKey) {
     if (bot.allowed_origin && bot.allowed_origin !== origin) {
       console.warn(`[relay] origin mismatch for bot ${botId}: expected ${bot.allowed_origin}, got ${origin}`);
       return NextResponse.json(
@@ -206,7 +217,6 @@ export async function POST(
       );
     }
 
-    // 📊 ანალიტიკისა და მესიჯების შენახვა ბაზაში
     try {
       const ua = req.headers.get("user-agent") || "";
       const visitorKey =
@@ -246,18 +256,8 @@ export async function POST(
 
       if (conversationId) {
         const { error: msgErr } = await supabaseAdmin.from("messages").insert([
-          {
-            conversation_id: conversationId,
-            bot_id: botId,
-            role: "user",
-            content: message,
-          },
-          {
-            conversation_id: conversationId,
-            bot_id: botId,
-            role: "assistant",
-            content: reply,
-          },
+          { conversation_id: conversationId, bot_id: botId, role: "user", content: message },
+          { conversation_id: conversationId, bot_id: botId, role: "assistant", content: reply },
         ]);
         if (msgErr) console.error("[relay] messages insert error:", msgErr.message);
       }

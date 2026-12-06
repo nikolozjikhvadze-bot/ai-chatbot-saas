@@ -1,6 +1,9 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,6 +33,8 @@ export async function GET(
   }
 
   const botId = project.bot_id;
+  const secret = process.env.MOBILE_API_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const mobileApiKey = crypto.createHmac("sha256", secret).update(botId).digest("hex").slice(0, 32);
 
   const [{ data: conversations }, { data: userMessages }] = await Promise.all([
     supabaseAdmin
@@ -95,5 +100,6 @@ export async function GET(
     questionsLast7Days,
     topQuestions,
     recentQuestions,
+    mobileApiKey,
   });
 }
