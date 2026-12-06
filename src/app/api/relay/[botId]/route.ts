@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -13,7 +14,6 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
 
-/** origin-ს ინარჩუნებს მხოლოდ schema+host+port-ს, query/path-ის გარეშე. */
 function normalizeOrigin(origin: string | null): string | null {
   if (!origin) return null;
   try {
@@ -63,6 +63,7 @@ export async function OPTIONS(
 
 const Body = z.object({
   message: z.string().min(1).max(4000),
+  visitorId: z.string().max(200).optional(),
   history: z
     .array(
       z.object({
@@ -109,7 +110,7 @@ export async function POST(
       { status: 400, headers: corsHeaders(origin) },
     );
   }
-  const { message, history } = parsed.data;
+  const { message, history, visitorId } = parsed.data;
 
   const rateLimit = await checkRateLimits([
     { policy: "relayClient", key: `${botId}:${ip}` },
@@ -136,14 +137,9 @@ export async function POST(
     );
   }
 
-  // --- Origin-ის შემოწმება (localhost-ის სრული მხარდაჭერით) ---
-  // --- Origin-ის შემოწმება (ლოკალის სრული პריორიტეტით) ---
   const isLocalhost = origin?.includes("localhost") || origin?.includes("127.0.0.1");
 
-  if (isLocalhost) {
-    // თუ ლოკალური ჰოსტია, საერთოდ არ ვამოწმებთ ბაზაში ჩაწერილ დომენს და ვუშვებთ!
-    console.log(`[relay] Localhost request allowed: ${origin}`);
-  } else {
+  if (!isLocalhost) {
     if (bot.allowed_origin && bot.allowed_origin !== origin) {
       console.warn(`[relay] origin mismatch for bot ${botId}: expected ${bot.allowed_origin}, got ${origin}`);
       return NextResponse.json(
@@ -208,6 +204,65 @@ export async function POST(
         { error: "ცარიელი პასუხი მოვიდა მოდელისგან." },
         { status: 502, headers: corsHeaders(origin) },
       );
+    }
+
+    // 📊 ანალიტიკისა და მესიჯების შენახვა ბაზაში
+    try {
+      const ua = req.headers.get("user-agent") || "";
+      const visitorKey =
+        visitorId?.trim() ||
+        crypto.createHash("sha256").update(`${botId}:${ip}:${ua}`).digest("hex").slice(0, 24);
+
+      const { data: existingConv } = await supabaseAdmin
+        .from("conversations")
+        .select("id")
+        .eq("bot_id", botId)
+        .eq("external_user_id", visitorKey)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      let conversationId = existingConv?.id;
+
+      if (conversationId) {
+        await supabaseAdmin
+          .from("conversations")
+          .update({ last_message_at: new Date().toISOString() })
+          .eq("id", conversationId);
+      } else {
+        const { data: newConv, error: convErr } = await supabaseAdmin
+          .from("conversations")
+          .insert({
+            bot_id: botId,
+            external_user_id: visitorKey,
+            last_message_at: new Date().toISOString(),
+          })
+          .select("id")
+          .single();
+
+        if (convErr) console.error("[relay] conversation insert error:", convErr.message);
+        conversationId = newConv?.id;
+      }
+
+      if (conversationId) {
+        const { error: msgErr } = await supabaseAdmin.from("messages").insert([
+          {
+            conversation_id: conversationId,
+            bot_id: botId,
+            role: "user",
+            content: message,
+          },
+          {
+            conversation_id: conversationId,
+            bot_id: botId,
+            role: "assistant",
+            content: reply,
+          },
+        ]);
+        if (msgErr) console.error("[relay] messages insert error:", msgErr.message);
+      }
+    } catch (logErr) {
+      console.error("[relay] analytics log error:", logErr);
     }
 
     return NextResponse.json({ reply }, { headers: corsHeaders(origin) });

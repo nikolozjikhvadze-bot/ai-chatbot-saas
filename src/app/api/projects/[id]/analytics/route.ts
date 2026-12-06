@@ -1,0 +1,99 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+);
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+
+  const { data: project, error: projErr } = await supabaseAdmin
+    .from("projects")
+    .select("id, bot_id")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (projErr || !project) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+
+  const botId = project.bot_id;
+
+  const [{ data: conversations }, { data: userMessages }] = await Promise.all([
+    supabaseAdmin
+      .from("conversations")
+      .select("external_user_id")
+      .eq("bot_id", botId),
+    supabaseAdmin
+      .from("messages")
+      .select("content, created_at")
+      .eq("bot_id", botId)
+      .eq("role", "user")
+      .order("created_at", { ascending: false })
+      .limit(1000),
+  ]);
+
+  const uniqueUsers = new Set(
+    (conversations || [])
+      .map((c) => c.external_user_id)
+      .filter(Boolean),
+  ).size;
+
+  const msgs = userMessages || [];
+  const totalQuestions = msgs.length;
+
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const questionsLast7Days = msgs.filter(
+    (m) => new Date(m.created_at).getTime() >= sevenDaysAgo,
+  ).length;
+
+  const freqMap = new Map<
+    string,
+    { question: string; count: number; lastAskedAt: string }
+  >();
+
+  for (const m of msgs) {
+    const raw = (m.content || "").trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase().replace(/\s+/g, " ");
+    const existing = freqMap.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      freqMap.set(key, {
+        question: raw,
+        count: 1,
+        lastAskedAt: m.created_at,
+      });
+    }
+  }
+
+  const topQuestions = Array.from(freqMap.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
+  const recentQuestions = msgs.slice(0, 15).map((m) => ({
+    question: m.content,
+    created_at: m.created_at,
+  }));
+
+  return NextResponse.json({
+    totalUsers: uniqueUsers,
+    totalQuestions,
+    questionsLast7Days,
+    topQuestions,
+    recentQuestions,
+  });
+}

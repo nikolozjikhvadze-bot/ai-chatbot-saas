@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
@@ -14,26 +14,51 @@ interface Project {
   bot_id: string;
 }
 interface Message { role: 'user' | 'assistant'; content: string; }
+interface AnalyticsData {
+  totalUsers: number;
+  totalQuestions: number;
+  questionsLast7Days: number;
+  topQuestions: { question: string; count: number; lastAskedAt: string }[];
+  recentQuestions: { question: string; created_at: string }[];
+}
 
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { t } = useTranslation();
-  
+
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copiedTerminal, setCopiedTerminal] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
-  const [activeTab, setActiveTab] = useState<'embed' | 'code'>('embed');
+  const [activeTab, setActiveTab] = useState<'embed' | 'analytics' | 'code'>('embed');
+
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: t('projectInitialGreeting') || 'გამარჯობა! რით შემიძლია დაგეხმაროთ ამ პროექტთან დაკავშირებით?' },
+    { role: 'assistant', content: t('projectInitialGreeting') || 'Hello! How can I help you with this project?' },
   ]);
   const [inputMessage, setInputMessage] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
+
+  const loadAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${id}/analytics`);
+      if (res.ok) {
+        const data = await res.json();
+        setAnalytics(data);
+      }
+    } catch {
+      // ignore silently
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
     async function load() {
@@ -41,16 +66,17 @@ export default function ProjectDetailPage() {
         const res = await fetch(`/api/projects/${id}`);
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error || t('projectLoadError') || 'პროექტის ჩატვირთვა ვერ მოხერხდა.');
+          setError(data.error || t('projectLoadError') || 'Failed to load project.');
           return;
         }
         setProject(data.project);
+        loadAnalytics();
       } catch {
-        setError(t('projectFetchError') || 'შეცდომა პროექტის ჩატვირთვისას.');
+        setError(t('projectFetchError') || 'Error fetching project.');
       }
     }
     load();
-  }, [id, t]);
+  }, [id, t, loadAnalytics]);
 
   const handleCopyCode = (content: string, index: number) => {
     navigator.clipboard.writeText(content);
@@ -72,25 +98,22 @@ export default function ProjectDetailPage() {
 
   const handleDeleteProject = async () => {
     if (!project) return;
-    const confirmDelete = confirm(t('projectDeleteConfirm') || 'ნამდვილად გსურთ პროექტისა და მასთან დაკავშირებული ბოტის წაშლა?');
+    const confirmDelete = confirm(t('projectDeleteConfirm') || 'Are you sure you want to delete this project and its associated bot?');
     if (!confirmDelete) return;
 
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/projects/${id}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.error || t('projectDeleteError') || 'პროექტის წაშლა ვერ მოხერხდა.');
+        alert(data.error || t('projectDeleteError') || 'Failed to delete project.');
         setIsDeleting(false);
         return;
       }
-
       router.push('/dashboard');
     } catch {
-      alert(t('serverConnectionError') || 'შეცდომა სერვერთან დაკავშირებისას.');
+      alert(t('serverConnectionError') || 'Server connection error.');
       setIsDeleting(false);
     }
   };
@@ -114,10 +137,11 @@ export default function ProjectDetailPage() {
       const data = await res.json();
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: data.reply || t('chatFallbackReply') || 'ბოდიში, პასუხი ვერ მოხერხდა.' },
+        { role: 'assistant', content: data.reply || t('chatFallbackReply') || 'Sorry, failed to get a response.' },
       ]);
+      loadAnalytics();
     } catch {
-      setMessages((prev) => [...prev, { role: 'assistant', content: t('chatConnectionError') || 'სერვერთან კავშირის შეცდომა.' }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: t('chatConnectionError') || 'Server connection error.' }]);
     } finally {
       setIsChatLoading(false);
     }
@@ -135,7 +159,7 @@ export default function ProjectDetailPage() {
     return (
       <div className="min-h-screen w-full bg-[#07060a] text-white/50 p-8 flex items-center justify-center">
         <div className="animate-pulse flex items-center gap-2">
-          <span>⚡</span> {t('projectLoading') || 'იტვირთება პროექტი...'}
+          <span>⚡</span> {t('projectLoading') || 'Loading project...'}
         </div>
       </div>
     );
@@ -147,28 +171,24 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="min-h-screen w-full bg-[#07060a] text-white p-4 md:p-10 relative overflow-x-hidden">
-      {/* ფონის გრადიენტული ეფექტი */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-violet-600/10 blur-[140px] rounded-full pointer-events-none" />
 
-      {/* Main Container */}
       <div className="max-w-6xl mx-auto space-y-8 relative z-10">
-        
-        {/* Navigation & Actions Top Bar */}
+        {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <Link
             href="/dashboard"
             className="text-xs text-white/60 hover:text-white flex items-center gap-2 transition"
           >
-            ← {t('backToDashboard') || 'დაშბორდზე დაბრუნება'}
+            ← {t('backToDashboard') || 'Back to Dashboard'}
           </Link>
 
-          {/* 🗑️ წაშლის ღილაკი */}
           <button
             onClick={handleDeleteProject}
             disabled={isDeleting}
             className="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-semibold flex items-center gap-2 transition disabled:opacity-50 cursor-pointer"
           >
-            {isDeleting ? ('🗑️ ' + (t('projectDeleting') || 'იშლება...')) : ('🗑️ ' + (t('projectDelete') || 'პროექტის წაშლა'))}
+            {isDeleting ? ('🗑️ ' + (t('projectDeleting') || 'Deleting...')) : ('🗑️ ' + (t('projectDelete') || 'Delete Project'))}
           </button>
         </div>
 
@@ -183,45 +203,55 @@ export default function ProjectDetailPage() {
         <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-gradient-to-b from-violet-950/20 to-violet-900/10 backdrop-blur-xl shadow-xl">
           <div className="flex items-center gap-2 text-violet-400 font-semibold text-base mb-4">
             <span>✨</span>
-            <h2>{t('aiReviewTitle') || 'AI Review & ანალიზი'}</h2>
+            <h2>{t('aiReviewTitle') || 'AI Review & Analysis'}</h2>
           </div>
           <p className="text-sm md:text-base text-white/80 leading-relaxed whitespace-pre-wrap font-sans">
             {project.ai_review}
           </p>
         </div>
 
-        {/* Tabs for Embed Widget vs Developer Code */}
-        <div className="flex border-b border-white/10 gap-6">
+        {/* Tabs */}
+        <div className="flex border-b border-white/10 gap-6 overflow-x-auto">
           <button
             onClick={() => setActiveTab('embed')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 cursor-pointer ${
+            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
               activeTab === 'embed'
                 ? 'border-violet-500 text-white'
                 : 'border-transparent text-white/40 hover:text-white/70'
             }`}
           >
-            {t('tabEmbedWidget') || '🌐 ვებსაიტზე ჩაშენება (Embed)'}
+            {t('tabEmbedWidget') || '🌐 Website Embed Widget'}
+          </button>
+          <button
+            onClick={() => { setActiveTab('analytics'); loadAnalytics(); }}
+            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeTab === 'analytics'
+                ? 'border-violet-500 text-white'
+                : 'border-transparent text-white/40 hover:text-white/70'
+            }`}
+          >
+            📊 Bot Analytics
           </button>
           <button
             onClick={() => setActiveTab('code')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 cursor-pointer ${
+            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
               activeTab === 'code'
                 ? 'border-violet-500 text-white'
                 : 'border-transparent text-white/40 hover:text-white/70'
             }`}
           >
-            {t('tabDevCode') || '💻 დეველოპერული კოდი'}
+            {t('tabDevCode') || '💻 Developer Code'}
           </button>
         </div>
 
-        {/* Tab 1: Embed Widget (B2B მფლობელებისთვის) */}
+        {/* Tab 1: Embed Widget */}
         {activeTab === 'embed' && (
           <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-4 shadow-2xl">
             <h3 className="text-lg font-bold text-white">
-              {t('embedWidgetTitle') || 'ჩააშენე AI ასისტენტი შენს ვებსაიტზე'}
+              {t('embedWidgetTitle') || 'Embed AI Assistant on Your Website'}
             </h3>
             <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-              {t('embedWidgetDesc') || "დააკოპირე ეს სკრიპტი და ჩასვი შენი ვებსაიტის მთავარ გვერდზე (<body> ტეგამდე), რომ ბოტი ავტომატურად გამოჩნდეს:"}
+              {t('embedWidgetDesc') || "Copy this script and paste it into your website's main page (before the <body> tag) to make the bot appear automatically:"}
             </p>
 
             <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
@@ -230,13 +260,90 @@ export default function ProjectDetailPage() {
                 onClick={() => handleCopyEmbed(embedScript)}
                 className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 cursor-pointer"
               >
-                {copiedEmbed ? '✓ დაკოპირდა' : (t('embedCopyBtn') || 'სკრიპტის კოპირება')}
+                {copiedEmbed ? '✓ Copied' : (t('embedCopyBtn') || 'Copy Script')}
               </button>
             </div>
           </div>
         )}
 
-        {/* Tab 2: Developer Code Section */}
+        {/* Tab 2: Bot Analytics */}
+        {activeTab === 'analytics' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-white">Bot Performance & Visitor Questions</h3>
+              <button
+                onClick={loadAnalytics}
+                disabled={analyticsLoading}
+                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 hover:text-white transition cursor-pointer disabled:opacity-50"
+              >
+                {analyticsLoading ? 'Refreshing...' : '↻ Refresh'}
+              </button>
+            </div>
+
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
+                <p className="text-xs text-white/50 mb-1">Unique Visitors (Users)</p>
+                <p className="text-3xl font-extrabold text-white">{analytics?.totalUsers ?? 0}</p>
+              </div>
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
+                <p className="text-xs text-white/50 mb-1">Total Questions Asked</p>
+                <p className="text-3xl font-extrabold text-violet-400">{analytics?.totalQuestions ?? 0}</p>
+              </div>
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
+                <p className="text-xs text-white/50 mb-1">Questions (Last 7 Days)</p>
+                <p className="text-3xl font-extrabold text-emerald-400">{analytics?.questionsLast7Days ?? 0}</p>
+              </div>
+            </div>
+
+            {/* Top & Recent Questions */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="p-6 rounded-2xl border border-white/10 bg-[#0d0c14] space-y-4">
+                <h4 className="text-sm font-semibold text-white">🔥 Most Frequent Questions</h4>
+                {!analytics?.topQuestions?.length ? (
+                  <p className="text-xs text-white/40">No questions recorded yet. Test the chat widget in the bottom-right corner!</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {analytics.topQuestions.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 text-xs"
+                      >
+                        <span className="text-white/85 line-clamp-2">{item.question}</span>
+                        <span className="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 font-semibold shrink-0">
+                          {item.count}x
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="p-6 rounded-2xl border border-white/10 bg-[#0d0c14] space-y-4">
+                <h4 className="text-sm font-semibold text-white">🕒 Recent Visitor Questions</h4>
+                {!analytics?.recentQuestions?.length ? (
+                  <p className="text-xs text-white/40">No recent conversations yet.</p>
+                ) : (
+                  <ul className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                    {analytics.recentQuestions.map((item, i) => (
+                      <li
+                        key={i}
+                        className="p-3 rounded-xl bg-white/[0.03] border border-white/5 text-xs space-y-1"
+                      >
+                        <p className="text-white/85">{item.question}</p>
+                        <p className="text-[10px] text-white/40">
+                          {new Date(item.created_at).toLocaleString()}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 3: Developer Code */}
         {activeTab === 'code' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 gap-6">
@@ -253,7 +360,7 @@ export default function ProjectDetailPage() {
                       onClick={() => handleCopyCode(file.content, idx)}
                       className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition flex items-center gap-1.5 cursor-pointer"
                     >
-                      {copiedIndex === idx ? ('✓ ' + (t('copied') || 'დაკოპირდა')) : ('📋 ' + (t('copy') || 'Copy'))}
+                      {copiedIndex === idx ? ('✓ ' + (t('copied') || 'Copied')) : ('📋 ' + (t('copy') || 'Copy'))}
                     </button>
                   </div>
 
@@ -266,22 +373,21 @@ export default function ProjectDetailPage() {
               ))}
             </div>
 
-            {/* 🛠️ Terminal / Fix Commands Box */}
             <div className="p-6 rounded-3xl border border-amber-500/30 bg-amber-500/[0.03] backdrop-blur-xl space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
                   <span>🛠️</span>
-                  <h3>{t('terminalBoxTitle') || 'თუ კოდის ჩასმის შემდეგ ხარვეზი წარმოიქმნა:'}</h3>
+                  <h3>{t('terminalBoxTitle') || 'If an error occurs after pasting the code:'}</h3>
                 </div>
                 <button
                   onClick={() => handleCopyTerminal(terminalCommand)}
                   className="text-xs px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition border border-amber-500/20 cursor-pointer"
                 >
-                  {copiedTerminal ? ('✓ ' + (t('copied') || 'დაკოპირდა')) : ('📋 ' + (t('copyTerminal') || 'ბრძანების კოპირება'))}
+                  {copiedTerminal ? ('✓ ' + (t('copied') || 'Copied')) : ('📋 ' + (t('copyTerminal') || 'Copy Command'))}
                 </button>
               </div>
               <p className="text-xs text-white/60">
-                {t('terminalBoxDesc') || 'გახსენით ტერმინალი თქვენს პროექტში, გასწმინდეთ დროებითი ქეში და გადატვირთეთ სერვერი:'}
+                {t('terminalBoxDesc') || 'Open your project terminal, clean the temporary cache, and restart the server:'}
               </p>
               <div className="p-3.5 rounded-xl bg-black/70 border border-white/10 font-mono text-xs text-amber-300/90 flex items-center justify-between overflow-x-auto">
                 <code>{terminalCommand}</code>
@@ -326,7 +432,7 @@ export default function ProjectDetailPage() {
               ))}
               {isChatLoading && (
                 <div className="text-xs text-white/40 animate-pulse flex items-center gap-2">
-                  <span>⚡</span> {t('chatLoadingReply') || 'იწერება პასუხი...'}
+                  <span>⚡</span> {t('chatLoadingReply') || 'Typing response...'}
                 </div>
               )}
             </div>
@@ -335,7 +441,7 @@ export default function ProjectDetailPage() {
               <input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder={t('chatInputPlaceholder') || 'დაწერეთ შეტყობინება...'}
+                placeholder={t('chatInputPlaceholder') || 'Type a message...'}
                 className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
               />
               <button
@@ -343,7 +449,7 @@ export default function ProjectDetailPage() {
                 disabled={isChatLoading}
                 className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-medium hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
               >
-                {t('chatSendBtn') || 'გაგზავნა'}
+                {t('chatSendBtn') || 'Send'}
               </button>
             </form>
           </div>
