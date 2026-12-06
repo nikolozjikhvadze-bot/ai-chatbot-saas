@@ -81,6 +81,9 @@ export async function POST(req: NextRequest) {
       "Hello! How can I help you today?";
     const primaryColor = (formData.get("primaryColor") as string | null)?.trim() || "#7c3aed";
     const theme = (formData.get("theme") as string | null) === "light" ? "light" : "dark";
+    const launcherIcon = (formData.get("launcherIcon") as string | null)?.trim() || "💬";
+    const launcherShape = (formData.get("launcherShape") as string | null) || "circle";
+    const position = (formData.get("position") as string | null) === "bottom-left" ? "bottom-left" : "bottom-right";
 
     const fileEntries = formData.getAll("files");
     const uploadedFiles = fileEntries.filter((entry) => typeof entry !== "string") as File[];
@@ -98,7 +101,14 @@ export async function POST(req: NextRequest) {
       .from("bots")
       .update({
         welcome_message: welcomeMessage,
-        widget_config: { botName, primaryColor, theme },
+        widget_config: {
+          botName,
+          primaryColor,
+          theme,
+          launcherIcon,
+          launcherShape,
+          position,
+        },
       })
       .eq("id", botId);
 
@@ -174,7 +184,7 @@ JSON structure requirements:
   2) "app/api/chat/route.ts" — full API route code
 
 Strict implementation requirements:
-1. Build \`Chatbot.tsx\` (floating bottom-right chatbot widget with primary color ${primaryColor}, ${theme} theme, title "${botName}", and welcome message "${welcomeMessage}").
+1. Build \`Chatbot.tsx\` (floating ${position} chatbot widget with primary color ${primaryColor}, ${theme} theme, launcher icon "${launcherIcon}", shape "${launcherShape}", title "${botName}", and welcome message "${welcomeMessage}").
 2. At the bottom of the \`Chatbot.tsx\` widget (below the input field and disclaimer), include this exact branding footer:
     <div style="text-align: center; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.05); font-family: sans-serif;">
       <a href="https://yourbot.site" target="_blank" style="font-size: 10px; color: #9ca3af; text-decoration: none;">

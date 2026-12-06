@@ -29,6 +29,9 @@ export async function GET(
         "Hello! How can I help you today?",
       primaryColor: cfg.primaryColor || "#7c3aed",
       theme: cfg.theme === "light" ? "light" : "dark",
+      launcherIcon: cfg.launcherIcon || "💬",
+      launcherShape: cfg.launcherShape || "circle",
+      position: cfg.position === "bottom-left" ? "bottom-left" : "bottom-right",
     },
     {
       headers: {

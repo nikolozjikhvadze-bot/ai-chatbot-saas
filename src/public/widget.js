@@ -13,6 +13,9 @@
     welcomeMessage: 'Hello! How can I help you today?',
     primaryColor: '#7c3aed',
     theme: 'dark',
+    launcherIcon: '💬',
+    launcherShape: 'circle',
+    position: 'bottom-right',
   };
 
   try {
@@ -32,15 +35,29 @@
   const inputText = isLight ? '#111827' : '#ffffff';
   const footerBg = isLight ? '#f9fafb' : 'rgba(0,0,0,0.4)';
 
+  const isLeft = config.position === 'bottom-left';
+  const posCss = isLeft ? 'left: 24px;' : 'right: 24px;';
+
+  const shapeRadius =
+    config.launcherShape === 'rounded' ? '16px' : '9999px';
+  const shapeSize =
+    config.launcherShape === 'pill'
+      ? 'padding: 0 18px; height: 48px; font-size: 15px; gap: 8px;'
+      : 'width: 56px; height: 56px; font-size: 24px;';
+  const closedBtnHtml =
+    config.launcherShape === 'pill'
+      ? `<span>${escapeHtml(config.launcherIcon)}</span><span>Chat</span>`
+      : `${escapeHtml(config.launcherIcon)}`;
+
   const container = document.createElement('div');
   container.id = 'yourbot-widget-container';
-  container.style.cssText = 'position: fixed; bottom: 24px; right: 24px; z-index: 999999; font-family: system-ui, sans-serif;';
+  container.style.cssText = `position: fixed; bottom: 24px; ${posCss} z-index: 999999; font-family: system-ui, sans-serif;`;
 
   container.innerHTML = `
     <div id="yb-chat-window" style="display: none; width: 380px; max-width: calc(100vw - 32px); height: 520px; max-height: 80vh; background: ${bgWin}; border: 1px solid ${borderCol}; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.35); flex-direction: column; overflow: hidden; margin-bottom: 16px;">
       <div style="padding: 16px 20px; background: ${config.primaryColor}; color: white; display: flex; align-items: center; justify-content: space-between;">
         <span style="font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px;">
-          🤖 ${escapeHtml(config.botName)}
+          ${escapeHtml(config.launcherIcon)} ${escapeHtml(config.botName)}
         </span>
         <button id="yb-close-btn" style="background: none; border: none; color: white; cursor: pointer; font-size: 16px; opacity: 0.85; padding: 4px;">✕</button>
       </div>
@@ -54,8 +71,8 @@
         <button type="submit" style="background: ${config.primaryColor}; border: none; color: white; padding: 0 16px; border-radius: 12px; font-weight: 600; font-size: 13px; cursor: pointer;">Send</button>
       </form>
     </div>
-    <button id="yb-toggle-btn" style="width: 56px; height: 56px; border-radius: 50%; background: ${config.primaryColor}; border: none; color: white; font-size: 24px; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; margin-left: auto;">
-      💬
+    <button id="yb-toggle-btn" style="${shapeSize} border-radius: ${shapeRadius}; background: ${config.primaryColor}; border: none; color: white; font-weight: 600; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; ${isLeft ? 'margin-right: auto;' : 'margin-left: auto;'}">
+      ${closedBtnHtml}
     </button>
   `;
 
@@ -74,7 +91,7 @@
   function toggleChat() {
     isOpen = !isOpen;
     chatWindow.style.display = isOpen ? 'flex' : 'none';
-    toggleBtn.innerHTML = isOpen ? '✕' : '💬';
+    toggleBtn.innerHTML = isOpen ? '✕' : closedBtnHtml;
   }
 
   toggleBtn.onclick = toggleChat;

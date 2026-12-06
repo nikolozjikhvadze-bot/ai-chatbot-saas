@@ -20,14 +20,8 @@ async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   return data;
 }
 
-const PRESET_COLORS = [
-  '#7c3aed', // Violet
-  '#2563eb', // Blue
-  '#10b981', // Emerald
-  '#e11d48', // Rose
-  '#f59e0b', // Amber
-  '#111827', // Slate
-];
+const PRESET_COLORS = ['#7c3aed', '#2563eb', '#10b981', '#e11d48', '#f59e0b', '#111827'];
+const PRESET_ICONS = ['💬', '🤖', '✨', '🎧', '⚡'];
 
 export default function NewProjectPage() {
   const router = useRouter();
@@ -41,11 +35,13 @@ export default function NewProjectPage() {
   const [error, setError] = useState('');
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // 🎨 UI Customization states
   const [botName, setBotName] = useState('AI Assistant');
   const [welcomeMessage, setWelcomeMessage] = useState('Hello! How can I help you today?');
   const [primaryColor, setPrimaryColor] = useState('#7c3aed');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [launcherIcon, setLauncherIcon] = useState('💬');
+  const [launcherShape, setLauncherShape] = useState<'circle' | 'rounded' | 'pill'>('circle');
+  const [position, setPosition] = useState<'bottom-right' | 'bottom-left'>('bottom-right');
 
   useEffect(() => {
     async function verifyPaidStatus() {
@@ -70,6 +66,9 @@ export default function NewProjectPage() {
     formData.append('welcomeMessage', welcomeMessage.trim() || 'Hello! How can I help you today?');
     formData.append('primaryColor', primaryColor);
     formData.append('theme', theme);
+    formData.append('launcherIcon', launcherIcon);
+    formData.append('launcherShape', launcherShape);
+    formData.append('position', position);
   };
 
   const handleUrlSubmit = async (e: React.FormEvent) => {
@@ -235,11 +234,11 @@ export default function NewProjectPage() {
             />
           </div>
 
-          {/* 🎨 UI Customization + Live Mini Preview */}
+          {/* 🎨 UI & Launcher Button Customization + Live Mini Preview */}
           <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-violet-300">
               <Palette className="h-4 w-4" />
-              <span>Customize Chatbot Appearance</span>
+              <span>Customize Chatbot &amp; Floating Button</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -315,38 +314,121 @@ export default function NewProjectPage() {
                     </div>
                   </div>
                 </div>
+
+                <div>
+                  <label className="block text-[11px] text-white/60 mb-1.5">Floating Button Icon</label>
+                  <div className="flex gap-1.5">
+                    {PRESET_ICONS.map((icon) => (
+                      <button
+                        key={icon}
+                        type="button"
+                        onClick={() => setLauncherIcon(icon)}
+                        className={`w-8 h-8 rounded-lg border text-sm flex items-center justify-center cursor-pointer transition ${
+                          launcherIcon === icon
+                            ? 'border-violet-400 bg-violet-500/20'
+                            : 'border-white/10 bg-white/5 hover:bg-white/10'
+                        }`}
+                      >
+                        {icon}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-[11px] text-white/60 mb-1.5">Button Shape</label>
+                    <div className="flex rounded-lg border border-white/10 overflow-hidden text-[11px]">
+                      {(['circle', 'rounded', 'pill'] as const).map((shape) => (
+                        <button
+                          key={shape}
+                          type="button"
+                          onClick={() => setLauncherShape(shape)}
+                          className={`px-2.5 py-1.5 capitalize cursor-pointer transition ${
+                            launcherShape === shape ? 'bg-white/15 text-white font-semibold' : 'text-white/50 hover:text-white'
+                          }`}
+                        >
+                          {shape}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-white/60 mb-1.5">Position</label>
+                    <div className="flex rounded-lg border border-white/10 overflow-hidden text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setPosition('bottom-right')}
+                        className={`px-2 py-1.5 cursor-pointer transition ${
+                          position === 'bottom-right' ? 'bg-white/15 text-white font-semibold' : 'text-white/50 hover:text-white'
+                        }`}
+                      >
+                        Right
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPosition('bottom-left')}
+                        className={`px-2 py-1.5 cursor-pointer transition ${
+                          position === 'bottom-left' ? 'bg-white/15 text-white font-semibold' : 'text-white/50 hover:text-white'
+                        }`}
+                      >
+                        Left
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Live Mini Preview */}
-              <div
-                className={`rounded-2xl border overflow-hidden shadow-lg text-xs transition ${
-                  theme === 'dark'
-                    ? 'bg-[#0d0c14] border-white/15 text-white'
-                    : 'bg-white border-gray-200 text-gray-900'
-                }`}
-              >
+              <div className="space-y-3">
                 <div
-                  style={{ backgroundColor: primaryColor }}
-                  className="px-3.5 py-2.5 text-white font-semibold flex items-center justify-between"
+                  className={`rounded-2xl border overflow-hidden shadow-lg text-xs transition ${
+                    theme === 'dark'
+                      ? 'bg-[#0d0c14] border-white/15 text-white'
+                      : 'bg-white border-gray-200 text-gray-900'
+                  }`}
                 >
-                  <span className="truncate">🤖 {botName || 'AI Assistant'}</span>
-                  <span className="text-[10px] opacity-80">Online</span>
-                </div>
-                <div className="p-3 space-y-2">
                   <div
-                    className={`p-2.5 rounded-xl rounded-bl-none max-w-[90%] text-[11px] leading-snug ${
-                      theme === 'dark' ? 'bg-white/10 text-white/90' : 'bg-gray-100 text-gray-800'
+                    style={{ backgroundColor: primaryColor }}
+                    className="px-3.5 py-2.5 text-white font-semibold flex items-center justify-between"
+                  >
+                    <span className="truncate">{launcherIcon} {botName || 'AI Assistant'}</span>
+                    <span className="text-[10px] opacity-80">Online</span>
+                  </div>
+                  <div className="p-3 space-y-2">
+                    <div
+                      className={`p-2.5 rounded-xl rounded-bl-none max-w-[90%] text-[11px] leading-snug ${
+                        theme === 'dark' ? 'bg-white/10 text-white/90' : 'bg-gray-100 text-gray-800'
+                      }`}
+                    >
+                      {welcomeMessage || 'Hello! How can I help you today?'}
+                    </div>
+                    <div className="flex justify-end">
+                      <div
+                        style={{ backgroundColor: primaryColor }}
+                        className="px-2.5 py-1.5 rounded-xl rounded-br-none text-white text-[11px]"
+                      >
+                        Pricing?
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Floating Launcher Button Preview */}
+                <div className={`flex ${position === 'bottom-left' ? 'justify-start' : 'justify-end'}`}>
+                  <div
+                    style={{ backgroundColor: primaryColor }}
+                    className={`text-white shadow-lg flex items-center justify-center gap-1.5 font-semibold text-xs ${
+                      launcherShape === 'circle'
+                        ? 'w-12 h-12 rounded-full text-xl'
+                        : launcherShape === 'rounded'
+                        ? 'w-12 h-12 rounded-2xl text-xl'
+                        : 'px-4 h-11 rounded-full text-sm'
                     }`}
                   >
-                    {welcomeMessage || 'Hello! How can I help you today?'}
-                  </div>
-                  <div className="flex justify-end">
-                    <div
-                      style={{ backgroundColor: primaryColor }}
-                      className="px-2.5 py-1.5 rounded-xl rounded-br-none text-white text-[11px]"
-                    >
-                      Pricing?
-                    </div>
+                    <span>{launcherIcon}</span>
+                    {launcherShape === 'pill' && <span>Chat</span>}
                   </div>
                 </div>
               </div>
