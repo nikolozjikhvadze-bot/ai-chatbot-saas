@@ -2,9 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Cookie პოლიტიკა",
+  title: "Cookie Policy",
   description:
-    "შეიტყვეთ მეტი იმის შესახებ, თუ როგორ ვიყენებთ ქუქი-ფაილებსა და LocalStorage-ს საიტზე თქვენი გამოცდილების გაუმჯობესებისთვის.",
+    "Learn how YourBot uses cookies and LocalStorage to maintain chat sessions, ensure security, and improve your experience.",
+  alternates: {
+    canonical: "/cookies",
+  },
   robots: {
     index: true,
     follow: true,
@@ -15,84 +18,93 @@ export default function CookiePolicyPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8 text-gray-800 dark:text-gray-200">
       <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-        
         <Link
           href="/"
           className="inline-flex items-center text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 mb-6 transition-colors"
         >
-          ← მთავარ გვერდზე დაბრუნება
+          ← Back to Home
         </Link>
 
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-          Cookie (ქუქი-ფაილების) პოლიტიკა
+          Cookie Policy
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-8">
-          ბოლო განახლება: 28 სექტემბერი, 2026
+          Last updated: December 6, 2026
         </p>
 
         <p className="mb-6 leading-relaxed">
-          ეს პოლიტიკა განმარტავს, თუ როგორ ვიყენებთ ქუქი-ფაილებს (Cookies) და
-          ლოკალურ მეხსიერებას (LocalStorage) ჩვენს საიტზე თქვენი გამოცდილების
-          გაუმჯობესების მიზნით.
+          This Cookie Policy explains how YourBot ("we", "our", or
+          "us") uses cookies and browser storage (LocalStorage) on{" "}
+          <strong>yourbot.site</strong> to keep the platform running smoothly and improve
+          your experience.
         </p>
 
         <div className="space-y-8">
           <section>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-              1. რა არის ქუქი-ფაილი (Cookie)?
+              1. What Are Cookies?
             </h2>
             <p className="leading-relaxed">
-              ქუქი-ფაილი არის მცირე ზომის ტექსტური მონაცემი, რომელიც ინახება თქვენს
-              მოწყობილობაზე (კომპიუტერში ან ტელეფონში) ვებ-გვერდის სტუმრობისას.
-              ის ეხმარება საიტს დაიმახსოვროს თქვენი პარამეტრები და სესია.
+              Cookies are small text files stored on your device (computer or mobile
+              phone) when you visit a website. They help websites remember your
+              preferences, keep you signed in, and understand how visitors interact with
+              pages.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-              2. რაში ვიყენებთ ქუქი-ფაილებსა და LocalStorage-ს?
+              2. How We Use Cookies & LocalStorage
             </h2>
             <ul className="list-disc pl-6 space-y-2">
               <li>
                 <strong className="text-gray-900 dark:text-white">
-                  ჩატის სესიის შენარჩუნება (Visitor ID):
+                  Essential & Authentication Cookies:
                 </strong>{" "}
-                ჩვენ ვიყენებთ `localStorage`-ს უნიკალური ვიზიტორის ID-ის
-                შესანახად, რათა ჩატმა დაიმახსოვროს თქვენი საუბრის ისტორია
-                გვერდის გადატვირთვისას.
+                Used by our authentication provider (Clerk) and core platform features
+                to keep your account session secure and functional.
               </li>
               <li>
                 <strong className="text-gray-900 dark:text-white">
-                  აუცილებელი ტექნიკური ფაილები:
+                  Chat Session Storage (Visitor ID):
                 </strong>{" "}
-                საიტის გამართული და უსაფრთხო მუშაობისთვის.
+                We use <code className="text-xs px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700">localStorage</code>{" "}
+                to store a unique visitor ID so the AI chat widget remembers your
+                conversation history when you reload the page.
+              </li>
+              <li>
+                <strong className="text-gray-900 dark:text-white">
+                  Analytics & Performance Cookies:
+                </strong>{" "}
+                We use analytics tools (such as Google Analytics, Microsoft Clarity,
+                DataFast, Meta Pixel, and Whop Pixel) to measure traffic, diagnose issues,
+                and improve our service.
               </li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-              3. ქუქი-ფაილების მართვა
+              3. Managing Cookies
             </h2>
             <p className="leading-relaxed">
-              თქვენ შეგიძლიათ ნებისმიერ დროს წაშალოთ ან დაბლოკოთ ქუქი-ფაილები
-              თქვენი ბრაუზერის პარამეტრებიდან (Settings → Privacy & Security).
-              გაითვალისწინეთ, რომ ქუქიების გათიშვისას შესაძლოა ჩატის ისტორიამ
-              ხელახლა გადაიტვირთოს.
+              You can delete or block cookies at any time through your browser settings
+              (Settings → Privacy & Security). Please note that disabling cookies or
+              clearing LocalStorage may sign you out or reset your chat history.
             </p>
           </section>
 
           <section className="border-t border-gray-200 dark:border-gray-700 pt-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-              4. კონტაქტი
+              4. Contact Us
             </h2>
             <p className="leading-relaxed">
-              დამატებითი შეკითხვებისთვის მოგვწერეთ:{" "}
+              If you have any questions about this Cookie Policy, please contact us at:{" "}
               <a
-                href="mailto:yourbot95@gmail.com"
+                href="mailto:support@yourbot.site"
                 className="text-indigo-600 dark:text-indigo-400 underline hover:text-indigo-500"
               >
-                yourbot95@gmail.com
+                support@yourbot.site
               </a>
             </p>
           </section>

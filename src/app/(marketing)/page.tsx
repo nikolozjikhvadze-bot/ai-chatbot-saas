@@ -132,7 +132,7 @@ export default function LandingPage() {
                     </button>
                   </SignUpButton>
                 </div>
-                <span className="text-[10px] text-white/40 pr-2 pt-0.5">No credit card required</span>
+                <span className="text-[10px] text-white/40 pr-2 pt-0.5"></span>
               </div>
             ) : (
               <div className="flex items-center gap-3">

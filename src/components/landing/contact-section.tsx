@@ -19,7 +19,7 @@ export default function ContactSection() {
     {
       icon: Mail,
       title: t('contactEmailTitle'),
-      value: 'yourbot95@gmail.com',
+      value: 'hello@yourbot.site',
       href: 'mailto:yourbot95@gmail.com',
     },
     {
