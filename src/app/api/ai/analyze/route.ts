@@ -17,15 +17,40 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
 
+function extractReadableText(html: string): string {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const metaDescMatch = html.match(
+    /<meta[^>]*name=["']description["'][^>]*content=["']([\s\S]*?)["'][^>]*>/i
+  );
+
+  const cleaned = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const headerInfo = [
+    titleMatch?.[1]?.trim() ? `Title: ${titleMatch[1].trim()}` : "",
+    metaDescMatch?.[1]?.trim() ? `Description: ${metaDescMatch[1].trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return `${headerInfo}\n\n${cleaned}`.trim().slice(0, 15000);
+}
+
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) {
     return NextResponse.json({ error: "საჭიროა ავტორიზაცია." }, { status: 401 });
   }
 
-  // 🛑 1. მკაცრი შემოწმება: თუ იუზერს არ აქვს გადახდილი, აქედანვე ვბლოკავთ მოთხოვნას!
+  let dbUserId: string;
   try {
-    await requirePaidDbUserId(userId);
+    dbUserId = await requirePaidDbUserId(userId);
   } catch (error: any) {
     if (error instanceof NotPaidError) {
       return NextResponse.json({ error: error.message }, { status: 403 });
@@ -49,11 +74,10 @@ export async function POST(req: NextRequest) {
     const title = (formData.get("title") as string | null)?.trim() || "New Project";
     const websiteUrl = (formData.get("websiteUrl") as string | null)?.trim();
     const businessType = (formData.get("businessType") as string | null) || "general";
-    
+
     const fileEntries = formData.getAll("files");
     const uploadedFiles = fileEntries.filter((entry) => typeof entry !== "string") as File[];
 
-    // უნდა არსებობდეს ან URL ან ფაილები
     if (!websiteUrl && uploadedFiles.length === 0) {
       return NextResponse.json(
         { error: "გთხოვთ მიუთითოთ ვებსაიტის ბმული ან ატვირთოთ ფაილები." },
@@ -61,28 +85,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const dbUserId = await requirePaidDbUserId(userId);
     const botId = await createBotForProject(dbUserId, title);
 
     let sourceInfo = "";
 
-    // თუ მითითებულია ვებსაიტის URL
     if (websiteUrl) {
       try {
         const siteRes = await fetch(websiteUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
         const htmlText = await siteRes.text();
-        sourceInfo = `ვებსაიტის ბმული: ${websiteUrl}\nსაიტის HTML/კონტენტი (ნაწილი): ${htmlText.slice(0, 15000)}`;
+        const readableText = extractReadableText(htmlText);
+        sourceInfo = `Website URL: ${websiteUrl}\nExtracted website content:\n${readableText}`;
       } catch (e) {
-        sourceInfo = `ვებსაიტის ბმული: ${websiteUrl} (ვერ მოხერხდა საიტის პირდაპირი წაკითხვა, გამოიყენე ზოგადი ცოდნა ამ ბიზნესზე).`;
+        sourceInfo = `Website URL: ${websiteUrl} (Direct fetch failed; use accurate general knowledge about this website/business).`;
       }
     } else if (uploadedFiles.length > 0) {
       if (
         uploadedFiles.length > MAX_UPLOAD_FILES ||
         uploadedFiles.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_BYTES
       ) {
-        return NextResponse.json({ error: "ფაილების რაოდენობა ან ჯამური ზომა დასაშვებ ზღვარს აჭარბებს." }, { status: 413 });
+        return NextResponse.json(
+          { error: "ფაილების რაოდენობა ან ჯამური ზომა დასაშვებ ზღვარს აჭარბებს." },
+          { status: 413 }
+        );
       }
-      const { chunksIngested } = await ingestUploadedFiles(botId, uploadedFiles);
+      await ingestUploadedFiles(botId, uploadedFiles);
       sourceInfo = uploadedFiles.map((file) => file.name).join("\n");
     }
 
@@ -91,43 +117,34 @@ export async function POST(req: NextRequest) {
       throw new Error("NEXT_PUBLIC_APP_URL არ არის დაყენებული.");
     }
 
-    const promptText = `შენ ხარ Senior Full-Stack Engineer და AI პროდუქტების არქიტექტორი.
-შექმენი პროფესიონალური AI Chatbot ინტეგრაცია ბიზნესისთვის (${businessType}).
+    const promptText = `You are a Senior Full-Stack Engineer and AI Product Architect.
+Create a professional AI Chatbot integration for the given business (selected category: ${businessType}).
 
-მონაცემთა წყარო / საიტი / ფაილები:
+Data source / website / files:
 ${sourceInfo}
 
-პასუხი უნდა იყოს მხოლოდ და მხოლოდ ვალიდური JSON ობიექტი! 
-არ გამოიყენო Markdown ტექსტი (\`\`\`json ... \`\`\`), არ დაწერო მოსალმება ან განმარტება JSON-ის გარეთ.
+Return ONLY a valid JSON object!
+Do NOT use Markdown fences (\`\`\`json ... \`\`\`), greetings, or any explanation outside the JSON.
 
-JSON სტრუქტურა ზუსტად ასეთი უნდა იყოს:
-{
-  "analysis": "მოკლე მიმოხილვა ბოტზე და ინტეგრაციაზე...",
-  "terminalCommands": "npm install",
-  "filesToCreate": [
-    {
-      "path": "components/Chatbot.tsx",
-      "content": "ფაილის სრული კოდი"
-    },
-    {
-      "path": "app/api/chat/route.ts",
-      "content": "API როუტის სრული კოდი"
-    }
-  ]
-}
+JSON structure requirements:
+- "analysis": Write a detailed, insightful review in ENGLISH (5–7 sentences) covering:
+  1) What this website/platform or business actually is (based strictly on the extracted content — never invent another industry like hotels if the site is about something else), what products/services it offers, and who its target audience is;
+  2) Specifically what visitor questions, onboarding steps, pricing/support inquiries, and conversion tasks the AI chatbot will handle on this site;
+  3) A brief summary of the generated widget and relay integration.
+- "filesToCreate": Array of two files:
+  1) "components/Chatbot.tsx" — full component code
+  2) "app/api/chat/route.ts" — full API route code
 
-მკაცრი მოთხოვნები:
-1. შექმენი 
-\`Chatbot.tsx\` კომპონენტი (მცურავი ჩათბოტი ქვედა მარჯვენა კუთხეში, გრადიენტებით, ბნელი თემით).
-2. \`Chatbot.tsx\` კომპონენტის ვიჯეტის ბოლოში (input ველის ქვეშ, დისქლაიმერის ქვემოთ) აუცილებლად ჩაამატე ბრენდინგის ლინკი:
+Strict implementation requirements:
+1. Build \`Chatbot.tsx\` (floating bottom-right chatbot widget with gradients and dark theme).
+2. At the bottom of the \`Chatbot.tsx\` widget (below the input field and disclaimer), include this exact branding footer:
     <div style="text-align: center; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.05); font-family: sans-serif;">
       <a href="https://yourbot.site" target="_blank" style="font-size: 10px; color: #9ca3af; text-decoration: none;">
         Powered by <span style="font-weight: 600; color: #a78bfa;">YourBot.site</span>
       </a>
     </div>
-3. შექმენი \`app/api/chat/route.ts\` რომელიც აგზავნის მოთხოვნას Relay მისამართზე: \`${appUrl}/api/relay/${botId}\`.
-4. \`terminalCommands\` იყოს: "npm install";
-5. \`content\` ველებში ჩაწერე სრული და მზა კოდი.`;
+3. Build \`app/api/chat/route.ts\` so it forwards requests to the Relay endpoint: \`${appUrl}/api/relay/${botId}\`.
+4. Put complete, production-ready code inside the \`content\` fields.`;
 
     const ai = getGemini();
 
@@ -187,7 +204,6 @@ JSON სტრუქტურა ზუსტად ასეთი უნდა
       analysis: parsedData.analysis,
       filesToCreate: parsedData.filesToCreate || [],
     });
-
   } catch (error: any) {
     if (error instanceof NotPaidError) {
       return NextResponse.json({ error: error.message }, { status: 403 });
