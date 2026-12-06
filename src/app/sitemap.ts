@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'; // ჩაანაცვლეთ თქვენი დომენით
+  const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://yourbot.site';
+  const baseUrl = (rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`).replace(/\/+$/, '');
 
   return [
     {
