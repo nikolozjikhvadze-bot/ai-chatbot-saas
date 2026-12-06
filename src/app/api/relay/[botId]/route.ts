@@ -139,7 +139,7 @@ export async function POST(
   }
   if (!bot.is_active) {
     return NextResponse.json(
-      { error: "ეს ბოტი დროებით მიუწვდომელია (გამოწერა შეჩერებულია ან პაუზაზეა)." },
+      { error: "This bot is temporarily unavailable." },
       { status: 403, headers: corsHeaders(origin) },
     );
   }
@@ -154,7 +154,7 @@ export async function POST(
     if (bot.allowed_origin && bot.allowed_origin !== origin) {
       console.warn(`[relay] origin mismatch for bot ${botId}: expected ${bot.allowed_origin}, got ${origin}`);
       return NextResponse.json(
-        { error: "ეს ბოტი ამ დომენიდან წვდომისთვის არ არის ავტორიზებული." },
+        { error: "This bot is not authorized for this domain." },
         { status: 403, headers: corsHeaders(origin) },
       );
     } else if (origin && !bot.allowed_origin) {
@@ -167,9 +167,10 @@ export async function POST(
     const contextBlock = formatContextForPrompt(chunks);
 
     const systemInstruction = [
-      bot.system_prompt || "შენ ხარ დამხმარე ასისტენტი.",
+      bot.system_prompt || "You are a helpful AI assistant.",
+      "\n\nLANGUAGE RULE: Always reply in the EXACT same language as the user's latest message (for example, if the user writes in English, reply in English; if in Georgian, reply in Georgian; if in Spanish, reply in Spanish).",
       contextBlock
-        ? `\n\nქვემოთ მოცემულია რელევანტური კონტექსტი კომპანიის ცოდნის ბაზიდან. გამოიყენე ეს ინფორმაცია პასუხის გასაცემად, თუ რელევანტურია:\n\n${contextBlock}`
+        ? `\n\nRelevant context from the knowledge base (use this information to answer when relevant):\n\n${contextBlock}`
         : "",
     ].join("");
 
@@ -197,12 +198,12 @@ export async function POST(
 
       if (geminiRes.status === 429) {
         return NextResponse.json(
-          { error: "სერვისი დროებით გადატვირთულია. სცადეთ ცოტა ხანში." },
+          { error: "Service is temporarily busy. Please try again shortly." },
           { status: 503, headers: corsHeaders(origin) },
         );
       }
       return NextResponse.json(
-        { error: "პასუხის გენერაცია ვერ მოხერხდა." },
+        { error: "Failed to generate response." },
         { status: 502, headers: corsHeaders(origin) },
       );
     }
@@ -212,7 +213,7 @@ export async function POST(
 
     if (!reply) {
       return NextResponse.json(
-        { error: "ცარიელი პასუხი მოვიდა მოდელისგან." },
+        { error: "Empty response from model." },
         { status: 502, headers: corsHeaders(origin) },
       );
     }
@@ -269,7 +270,7 @@ export async function POST(
   } catch (err) {
     console.error("[relay] unexpected error", err);
     return NextResponse.json(
-      { error: "სერვერის შეცდომა." },
+      { error: "Server error." },
       { status: 500, headers: corsHeaders(origin) },
     );
   }

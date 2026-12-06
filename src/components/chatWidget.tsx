@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { MessageCircle, X, Send } from 'lucide-react';
@@ -14,6 +15,7 @@ interface Message {
 const BOT_KEY = '11111111-1111-1111-1111-111111111111';
 
 export default function ChatWidget() {
+  const pathname = usePathname();
   const { t, language } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -43,6 +45,10 @@ export default function ChatWidget() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading, loadingStatus]);
+
+  if (pathname?.startsWith('/embed')) {
+    return null;
+  }
 
   const sendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
