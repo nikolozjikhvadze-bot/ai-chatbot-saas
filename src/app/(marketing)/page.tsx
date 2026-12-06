@@ -206,7 +206,7 @@ export default function LandingPage() {
                     </SignUpButton>
 
                     <span className="text-center text-[11px] text-white/40">
-                      No credit card required • Instant setup
+                      7-day free trial • Cancel anytime
                     </span>
 
                     <SignInButton mode="modal">
