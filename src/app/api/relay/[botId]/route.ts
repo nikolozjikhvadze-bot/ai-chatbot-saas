@@ -14,6 +14,12 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
 
+const MONTHLY_MESSAGE_LIMITS: Record<string, number> = {
+  starter: 1000,
+  pro: 5000,
+  scale: 20000,
+};
+
 function getMobileApiKey(botId: string): string {
   const secret = process.env.MOBILE_API_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY!;
   return crypto.createHmac("sha256", secret).update(botId).digest("hex").slice(0, 32);
@@ -127,7 +133,7 @@ export async function POST(
 
   const { data: bot, error: botError } = await supabaseAdmin
     .from("bots")
-    .select("id, is_active, system_prompt, allowed_origin")
+    .select("id, owner_id, is_active, system_prompt, allowed_origin")
     .eq("id", botId)
     .maybeSingle();
 
@@ -142,6 +148,51 @@ export async function POST(
       { error: "This bot is temporarily unavailable." },
       { status: 403, headers: corsHeaders(origin) },
     );
+  }
+
+  // 📊 თვიური მესიჯების ლიმიტის შემოწმება გეგმის მიხედვით
+  if (bot.owner_id) {
+    const { data: owner } = await supabaseAdmin
+      .from("users")
+      .select("is_paid, plan")
+      .eq("id", bot.owner_id)
+      .maybeSingle();
+
+    if (owner && !owner.is_paid) {
+      return NextResponse.json(
+        { error: "Subscription is inactive." },
+        { status: 403, headers: corsHeaders(origin) },
+      );
+    }
+
+    const plan = (owner?.plan || "starter").toLowerCase();
+    const monthlyLimit = MONTHLY_MESSAGE_LIMITS[plan] ?? 1000;
+
+    const { data: ownerBots } = await supabaseAdmin
+      .from("bots")
+      .select("id")
+      .eq("owner_id", bot.owner_id);
+
+    const ownerBotIds = (ownerBots || []).map((b) => b.id);
+
+    if (ownerBotIds.length > 0) {
+      const now = new Date();
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+
+      const { count } = await supabaseAdmin
+        .from("messages")
+        .select("*", { count: "exact", head: true })
+        .in("bot_id", ownerBotIds)
+        .eq("role", "user")
+        .gte("created_at", monthStart);
+
+      if ((count || 0) >= monthlyLimit) {
+        return NextResponse.json(
+          { error: `Monthly message limit (${monthlyLimit.toLocaleString()}) reached. Please upgrade your plan.` },
+          { status: 429, headers: corsHeaders(origin) },
+        );
+      }
+    }
   }
 
   const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");

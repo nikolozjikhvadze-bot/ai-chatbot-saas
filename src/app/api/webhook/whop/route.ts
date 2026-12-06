@@ -4,11 +4,11 @@ import { createClient } from '@supabase/supabase-js';
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { 
-    auth: { 
-      persistSession: false, 
-      autoRefreshToken: false 
-    } 
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
   }
 );
 
@@ -18,16 +18,16 @@ export async function POST(req: Request) {
     console.log("LOG - Whop webhook received:", JSON.stringify(body, null, 2));
 
     if (
-      body.action === 'payment.succeeded' || 
+      body.action === 'payment.succeeded' ||
       body.action === 'membership.go_live' ||
       body.action === 'subscription.renewed'
     ) {
-      const customerEmail = body.data?.customer_email || body.data?.user?.email;
-      
+      const customerEmail = (body.data?.customer_email || body.data?.user?.email || "").trim();
+
       const productName = (
-        body.data?.product?.name || 
-        body.data?.pass?.name || 
-        body.data?.plan?.name || 
+        body.data?.product?.name ||
+        body.data?.pass?.name ||
+        body.data?.plan?.name ||
         ""
       ).toLowerCase();
 
@@ -41,14 +41,13 @@ export async function POST(req: Request) {
       }
 
       if (customerEmail) {
-        // 1. Supabase-ში სტატუსის განახლება
         const { error: updateError } = await supabase
           .from('users')
-          .update({ 
-            is_paid: true, 
-            plan: assignedPlan 
+          .update({
+            is_paid: true,
+            plan: assignedPlan,
           })
-          .eq('email', customerEmail);
+          .ilike('email', customerEmail);
 
         if (updateError) {
           console.error("LOG - Supabase webhook update error:", updateError);
@@ -57,7 +56,6 @@ export async function POST(req: Request) {
 
         console.log(`LOG - User ${customerEmail} upgraded to plan: ${assignedPlan} via Whop!`);
 
-        // 2. DataFast-ისთვის გადახდის მონაცემის გაგზავნა
         try {
           if (process.env.DATAFAST_API_KEY) {
             await fetch('https://datafa.st/api/v1/payments', {
@@ -67,7 +65,7 @@ export async function POST(req: Request) {
                 'Authorization': `Bearer ${process.env.DATAFAST_API_KEY}`,
               },
               body: JSON.stringify({
-                amount: (body.data?.amount || body.data?.total || 0) / 100, // თანხა დოლარებში
+                amount: (body.data?.amount || body.data?.total || 0) / 100,
                 currency: body.data?.currency || 'USD',
                 transaction_id: body.data?.id || body.data?.payment_id,
                 customer_email: customerEmail,
@@ -77,20 +75,18 @@ export async function POST(req: Request) {
           }
         } catch (datafastErr) {
           console.error("LOG - DataFast API error:", datafastErr);
-          // არ ვთიშავთ მთლიან ექშენს, თუ DataFast-მა ვერ უპასუხა
         }
       }
-    } 
-    else if (body.action === 'membership.went_terminated' || body.action === 'payment.failed') {
-      const customerEmail = body.data?.customer_email || body.data?.user?.email;
+    } else if (body.action === 'membership.went_terminated' || body.action === 'payment.failed') {
+      const customerEmail = (body.data?.customer_email || body.data?.user?.email || "").trim();
       if (customerEmail) {
         await supabase
           .from('users')
-          .update({ 
-            is_paid: false, 
-            plan: 'free' 
+          .update({
+            is_paid: false,
+            plan: 'free',
           })
-          .eq('email', customerEmail);
+          .ilike('email', customerEmail);
         console.log(`LOG - User ${customerEmail} subscription terminated.`);
       }
     }

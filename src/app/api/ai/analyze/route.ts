@@ -3,7 +3,7 @@ import { Type } from "@google/genai";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@supabase/supabase-js";
 import { CHAT_MODEL, getGemini, withRetry, isQuotaError } from "@/lib/gemini";
-import { requirePaidDbUserId, createBotForProject, NotPaidError } from "@/lib/bots";
+import { requirePaidDbUserId, createBotForProject, NotPaidError, LimitExceededError } from "@/lib/bots";
 import { ingestUploadedFiles } from "@/lib/ingest/ingest-uploaded-files";
 import { checkRateLimits, rateLimitResponse } from "@/lib/rate-limits";
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   try {
     dbUserId = await requirePaidDbUserId(userId);
   } catch (error: any) {
-    if (error instanceof NotPaidError) {
+    if (error instanceof NotPaidError || error instanceof LimitExceededError) {
       return NextResponse.json({ error: error.message }, { status: 403 });
     }
     return NextResponse.json({ error: "გამოწერა არ არის აქტიური." }, { status: 403 });
@@ -228,7 +228,7 @@ Strict implementation requirements:
       filesToCreate: parsedData.filesToCreate || [],
     });
   } catch (error: any) {
-    if (error instanceof NotPaidError) {
+    if (error instanceof NotPaidError || error instanceof LimitExceededError) {
       return NextResponse.json({ error: error.message }, { status: 403 });
     }
     console.error("[analyze] Gemini Error:", error);
