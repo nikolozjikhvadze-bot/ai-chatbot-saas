@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
-import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag } from 'lucide-react';
+import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone } from 'lucide-react';
 
 async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   const res = await fetch(url, options);
@@ -23,23 +23,22 @@ async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
 export default function NewProjectPage() {
   const router = useRouter();
   const { t } = useTranslation();
-  
+
   const [title, setTitle] = useState('');
-  const [businessType, setBusinessType] = useState<'hotel' | 'ecom' | 'general'>('hotel');
+  const [businessType, setBusinessType] = useState<'hotel' | 'ecom' | 'mobile_app' | 'general'>('hotel');
   const [activeTab, setActiveTab] = useState<'url' | 'files' | 'folder'>('url');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // 🛑 უსაფრთხოების შემოწმება: თუ გადახდილი არ აქვს, არ ვუშვებთ ამ გვერდზე!
   useEffect(() => {
     async function verifyPaidStatus() {
       try {
         const res = await fetch('/api/user/status');
         const data = await res.json();
         if (!data.isPaid) {
-          router.replace('/#pricing'); // გადამისამართება ფასების სექციაზე
+          router.replace('/#pricing');
         } else {
           setCheckingAuth(false);
         }
@@ -140,11 +139,11 @@ export default function NewProjectPage() {
         </p>
 
         {/* Business Type Selector */}
-        <div className="grid grid-cols-3 gap-2 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
           <button
             type="button"
             onClick={() => setBusinessType('hotel')}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition ${
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
               businessType === 'hotel'
                 ? 'border-violet-500 bg-violet-500/15 text-white shadow-lg shadow-violet-500/10'
                 : 'border-white/10 bg-white/[0.02] text-white/60 hover:bg-white/[0.05]'
@@ -156,7 +155,7 @@ export default function NewProjectPage() {
           <button
             type="button"
             onClick={() => setBusinessType('ecom')}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition ${
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
               businessType === 'ecom'
                 ? 'border-violet-500 bg-violet-500/15 text-white shadow-lg shadow-violet-500/10'
                 : 'border-white/10 bg-white/[0.02] text-white/60 hover:bg-white/[0.05]'
@@ -167,8 +166,23 @@ export default function NewProjectPage() {
           </button>
           <button
             type="button"
+            onClick={() => {
+              setBusinessType('mobile_app');
+              setActiveTab('folder');
+            }}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
+              businessType === 'mobile_app'
+                ? 'border-violet-500 bg-violet-500/15 text-white shadow-lg shadow-violet-500/10'
+                : 'border-white/10 bg-white/[0.02] text-white/60 hover:bg-white/[0.05]'
+            }`}
+          >
+            <Smartphone className="h-4 w-4 mb-1 text-emerald-400" />
+            Mobile App
+          </button>
+          <button
+            type="button"
             onClick={() => setBusinessType('general')}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition ${
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
               businessType === 'general'
                 ? 'border-violet-500 bg-violet-500/15 text-white shadow-lg shadow-violet-500/10'
                 : 'border-white/10 bg-white/[0.02] text-white/60 hover:bg-white/[0.05]'
@@ -188,7 +202,11 @@ export default function NewProjectPage() {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('newProjNamePlaceholder')}
+              placeholder={
+                businessType === 'mobile_app'
+                  ? 'e.g., MyFitness Mobile App'
+                  : t('newProjNamePlaceholder')
+              }
               className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-violet-500 transition"
             />
           </div>
@@ -198,7 +216,7 @@ export default function NewProjectPage() {
             <button
               type="button"
               onClick={() => setActiveTab('url')}
-              className={`text-xs font-medium pb-2 transition flex items-center gap-1.5 border-b-2 -mb-2 ${
+              className={`text-xs font-medium pb-2 transition flex items-center gap-1.5 border-b-2 -mb-2 cursor-pointer ${
                 activeTab === 'url' ? 'border-violet-500 text-white' : 'border-transparent text-white/40 hover:text-white/70'
               }`}
             >
@@ -207,7 +225,7 @@ export default function NewProjectPage() {
             <button
               type="button"
               onClick={() => setActiveTab('files')}
-              className={`text-xs font-medium pb-2 transition flex items-center gap-1.5 border-b-2 -mb-2 ${
+              className={`text-xs font-medium pb-2 transition flex items-center gap-1.5 border-b-2 -mb-2 cursor-pointer ${
                 activeTab === 'files' ? 'border-violet-500 text-white' : 'border-transparent text-white/40 hover:text-white/70'
               }`}
             >
@@ -216,7 +234,7 @@ export default function NewProjectPage() {
             <button
               type="button"
               onClick={() => setActiveTab('folder')}
-              className={`text-xs font-medium pb-2 transition flex items-center gap-1.5 border-b-2 -mb-2 ${
+              className={`text-xs font-medium pb-2 transition flex items-center gap-1.5 border-b-2 -mb-2 cursor-pointer ${
                 activeTab === 'folder' ? 'border-violet-500 text-white' : 'border-transparent text-white/40 hover:text-white/70'
               }`}
             >
@@ -244,7 +262,7 @@ export default function NewProjectPage() {
               <button
                 type="submit"
                 disabled={isUploading}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-3 text-sm font-medium text-white shadow-lg shadow-violet-500/20 hover:opacity-90 transition disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-3 text-sm font-medium text-white shadow-lg shadow-violet-500/20 hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
               >
                 {isUploading ? (
                   <>
@@ -302,11 +320,17 @@ export default function NewProjectPage() {
                   className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed z-20"
                 />
                 <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center mb-3 group-hover:scale-110 transition">
-                  📁
+                  {businessType === 'mobile_app' ? '📱' : '📁'}
                 </div>
-                <h3 className="font-semibold text-sm mb-1">{t('newProjSelectFolderTitle')}</h3>
+                <h3 className="font-semibold text-sm mb-1">
+                  {businessType === 'mobile_app'
+                    ? 'Select Full Mobile App Folder'
+                    : t('newProjSelectFolderTitle')}
+                </h3>
                 <p className="text-[11px] text-white/50 max-w-xs">
-                  {t('newProjSelectFolderDesc')}
+                  {businessType === 'mobile_app'
+                    ? 'Upload your React Native, Flutter, iOS, or Android project folder so the AI learns all screens and features'
+                    : t('newProjSelectFolderDesc')}
                 </p>
 
                 {isUploading && (

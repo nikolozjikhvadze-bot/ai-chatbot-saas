@@ -109,7 +109,10 @@ export async function POST(req: NextRequest) {
         );
       }
       await ingestUploadedFiles(botId, uploadedFiles);
-      sourceInfo = uploadedFiles.map((file) => file.name).join("\n");
+      sourceInfo = `Uploaded files (${uploadedFiles.length} total):\n${uploadedFiles
+        .slice(0, 60)
+        .map((file) => file.name)
+        .join("\n")}`;
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
@@ -117,7 +120,27 @@ export async function POST(req: NextRequest) {
       throw new Error("NEXT_PUBLIC_APP_URL არ არის დაყენებული.");
     }
 
-    const promptText = `You are a Senior Full-Stack Engineer and AI Product Architect.
+    const isMobileApp = businessType === "mobile_app";
+
+    const promptText = isMobileApp
+      ? `You are a Senior Mobile Engineer (React Native / Flutter / iOS / Android) and AI Product Architect.
+Create a professional AI Chatbot integration tailored specifically for this MOBILE APP project ("${title}").
+
+Uploaded app codebase / files:
+${sourceInfo}
+
+Return ONLY a valid JSON object!
+Do NOT use Markdown fences (\`\`\`json ... \`\`\`), greetings, or any explanation outside the JSON.
+
+JSON structure requirements:
+- "analysis": Write a detailed, insightful review in ENGLISH (5–7 sentences) covering:
+  1) What this mobile app is, what framework/structure the uploaded files indicate, and what core features/screens users interact with;
+  2) Specifically how the embedded AI assistant will help mobile app users (in-app onboarding, feature guidance, troubleshooting, support);
+  3) How the generated mobile chat screen and WebView/REST API integration connect to the YourBot relay endpoint.
+- "filesToCreate": Array of two files:
+  1) "components/MobileChatbotScreen.tsx" — full React Native chat screen component calling \`${appUrl}/api/relay/${botId}\` with \`x-api-key\` header
+  2) "lib/yourbotClient.ts" — clean TypeScript API helper for sending messages and conversation history to \`${appUrl}/api/relay/${botId}\``
+      : `You are a Senior Full-Stack Engineer and AI Product Architect.
 Create a professional AI Chatbot integration for the given business (selected category: ${businessType}).
 
 Data source / website / files:
