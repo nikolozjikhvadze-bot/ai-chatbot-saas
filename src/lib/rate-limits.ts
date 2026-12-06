@@ -4,6 +4,13 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 
+const ADMIN_USER_IDS = new Set(
+  (process.env.ADMIN_USER_IDS || process.env.ADMIN_USER_ID || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean),
+);
+
 const policies = {
   preflight: { limit: 120, window: "1 m" },
   publicChatIp: { limit: 60, window: "1 m" },
@@ -12,12 +19,12 @@ const policies = {
   relayClient: { limit: 20, window: "1 m" },
   relayIp: { limit: 60, window: "1 m" },
   relayBot: { limit: 500, window: "1 h" },
-  aiAnalyzeHour: { limit: 3, window: "1 h" },
-  aiAnalyzeDay: { limit: 10, window: "1 d" },
+  aiAnalyzeHour: { limit: 10, window: "1 h" },
+  aiAnalyzeDay: { limit: 30, window: "1 d" },
   projectChatMinute: { limit: 20, window: "1 m" },
   projectChatDay: { limit: 200, window: "1 d" },
-  ingestHour: { limit: 3, window: "1 h" },
-  ingestDay: { limit: 10, window: "1 d" },
+  ingestHour: { limit: 5, window: "1 h" },
+  ingestDay: { limit: 20, window: "1 d" },
   checkoutHour: { limit: 5, window: "1 h" },
   authenticatedRead: { limit: 90, window: "1 m" },
   authenticatedWrite: { limit: 30, window: "1 m" },
@@ -59,6 +66,10 @@ export function getClientIp(request: Request): string {
 }
 
 export async function checkRateLimits(checks: RateLimitCheck[]) {
+  if (checks.some((c) => ADMIN_USER_IDS.has(c.key))) {
+    return { success: true, retryAfter: 0 };
+  }
+
   try {
     for (const { policy, key } of checks) {
       const hashedKey = createHash("sha256").update(key).digest("hex");
@@ -72,7 +83,6 @@ export async function checkRateLimits(checks: RateLimitCheck[]) {
     }
     return { success: true, retryAfter: 0 };
   } catch (error) {
-    // Fail closed: a Redis outage must not silently make paid endpoints unlimited.
     if (!outageLogged) {
       console.error("[rate-limit] Upstash unavailable; API requests are being denied", error);
       outageLogged = true;

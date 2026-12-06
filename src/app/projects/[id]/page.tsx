@@ -211,7 +211,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-white/10 gap-6 overflow-x-auto">
+        <div className="flex flex-wrap border-b border-white/10 gap-6">
           <button
             onClick={() => setActiveTab('embed')}
             className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
