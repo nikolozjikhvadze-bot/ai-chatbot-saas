@@ -8,8 +8,21 @@ interface ChatMessage {
   content: string;
 }
 
+interface WidgetConfig {
+  botName: string;
+  welcomeMessage: string;
+  primaryColor: string;
+  theme: 'dark' | 'light';
+}
+
 export default function EmbedChatPage() {
   const { botId } = useParams<{ botId: string }>();
+  const [config, setConfig] = useState<WidgetConfig>({
+    botName: 'AI Assistant',
+    welcomeMessage: 'Hello! How can I help you today?',
+    primaryColor: '#7c3aed',
+    theme: 'dark',
+  });
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'assistant', content: 'Hello! How can I help you today?' },
   ]);
@@ -17,6 +30,19 @@ export default function EmbedChatPage() {
   const [loading, setLoading] = useState(false);
   const [visitorId, setVisitorId] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!botId) return;
+    fetch(`/api/widget-config/${botId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) {
+          setConfig(data);
+          setMessages([{ role: 'assistant', content: data.welcomeMessage }]);
+        }
+      })
+      .catch(() => {});
+  }, [botId]);
 
   useEffect(() => {
     const key = `yourbot_visitor_${botId}`;
@@ -70,14 +96,23 @@ export default function EmbedChatPage() {
     }
   };
 
+  const isLight = config.theme === 'light';
+
   return (
-    <div className="h-screen w-screen bg-[#08070c] text-white flex flex-col overflow-hidden">
-      <div className="px-4 py-3 border-b border-white/10 bg-gradient-to-r from-violet-600/20 to-fuchsia-600/20 flex items-center justify-between shrink-0">
+    <div
+      className={`h-screen w-screen flex flex-col overflow-hidden ${
+        isLight ? 'bg-white text-gray-900' : 'bg-[#08070c] text-white'
+      }`}
+    >
+      <div
+        style={{ backgroundColor: config.primaryColor }}
+        className="px-4 py-3 text-white flex items-center justify-between shrink-0"
+      >
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-sm font-semibold">AI Assistant</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" />
+          <span className="text-sm font-semibold">{config.botName}</span>
         </div>
-        <span className="text-[11px] text-white/50">Online</span>
+        <span className="text-[11px] opacity-80">Online</span>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -87,9 +122,12 @@ export default function EmbedChatPage() {
             className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
+              style={m.role === 'user' ? { backgroundColor: config.primaryColor } : undefined}
               className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-br-none'
+                  ? 'text-white rounded-br-none'
+                  : isLight
+                  ? 'bg-gray-100 text-gray-900 rounded-bl-none border border-gray-200'
                   : 'bg-white/10 text-white/90 rounded-bl-none border border-white/5'
               }`}
             >
@@ -98,34 +136,51 @@ export default function EmbedChatPage() {
           </div>
         ))}
         {loading && (
-          <div className="text-xs text-white/40 animate-pulse">Typing...</div>
+          <div className={`text-xs animate-pulse ${isLight ? 'text-gray-400' : 'text-white/40'}`}>
+            Typing...
+          </div>
         )}
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSend} className="p-3 border-t border-white/10 bg-black/40 flex gap-2 shrink-0">
+      <form
+        onSubmit={handleSend}
+        className={`p-3 border-t flex gap-2 shrink-0 ${
+          isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-black/40'
+        }`}
+      >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Type a message..."
-          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/40 focus:outline-none focus:border-violet-500"
+          className={`flex-1 border rounded-xl px-4 py-2.5 text-sm focus:outline-none ${
+            isLight
+              ? 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
+              : 'bg-white/5 border-white/10 text-white placeholder-white/40'
+          }`}
         />
         <button
           type="submit"
           disabled={loading}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-sm font-medium disabled:opacity-50 cursor-pointer"
+          style={{ backgroundColor: config.primaryColor }}
+          className="px-4 py-2.5 rounded-xl text-white text-sm font-medium disabled:opacity-50 cursor-pointer"
         >
           Send
         </button>
       </form>
 
-      <div className="text-center py-1.5 border-t border-white/5 bg-black/60 text-[10px] text-white/40 shrink-0">
+      <div
+        className={`text-center py-1.5 border-t text-[10px] shrink-0 ${
+          isLight ? 'border-gray-200 bg-gray-50 text-gray-500' : 'border-white/5 bg-black/60 text-white/40'
+        }`}
+      >
         Powered by{' '}
         <a
           href="https://yourbot.site"
           target="_blank"
           rel="noreferrer"
-          className="text-violet-400 font-semibold"
+          style={{ color: config.primaryColor }}
+          className="font-semibold"
         >
           YourBot.site
         </a>

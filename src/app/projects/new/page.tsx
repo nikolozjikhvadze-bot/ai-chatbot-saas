@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
-import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone } from 'lucide-react';
+import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette } from 'lucide-react';
 
 async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   const res = await fetch(url, options);
@@ -20,6 +20,15 @@ async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   return data;
 }
 
+const PRESET_COLORS = [
+  '#7c3aed', // Violet
+  '#2563eb', // Blue
+  '#10b981', // Emerald
+  '#e11d48', // Rose
+  '#f59e0b', // Amber
+  '#111827', // Slate
+];
+
 export default function NewProjectPage() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -31,6 +40,12 @@ export default function NewProjectPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
   const [checkingAuth, setCheckingAuth] = useState(true);
+
+  // 🎨 UI Customization states
+  const [botName, setBotName] = useState('AI Assistant');
+  const [welcomeMessage, setWelcomeMessage] = useState('Hello! How can I help you today?');
+  const [primaryColor, setPrimaryColor] = useState('#7c3aed');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
     async function verifyPaidStatus() {
@@ -50,6 +65,13 @@ export default function NewProjectPage() {
     verifyPaidStatus();
   }, [router]);
 
+  const appendCustomization = (formData: FormData) => {
+    formData.append('botName', botName.trim() || title.trim() || 'AI Assistant');
+    formData.append('welcomeMessage', welcomeMessage.trim() || 'Hello! How can I help you today?');
+    formData.append('primaryColor', primaryColor);
+    formData.append('theme', theme);
+  };
+
   const handleUrlSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
@@ -68,6 +90,7 @@ export default function NewProjectPage() {
     formData.append('title', title.trim());
     formData.append('websiteUrl', websiteUrl.trim());
     formData.append('businessType', businessType);
+    appendCustomization(formData);
 
     try {
       const data = await safeJsonFetch('/api/ai/analyze', { method: 'POST', body: formData });
@@ -92,6 +115,7 @@ export default function NewProjectPage() {
     const formData = new FormData();
     formData.append('title', title.trim());
     formData.append('businessType', businessType);
+    appendCustomization(formData);
     selectedFiles.forEach((file) => {
       formData.append('files', file, file.name);
     });
@@ -109,7 +133,7 @@ export default function NewProjectPage() {
     return (
       <div className="min-h-screen bg-[#07060a] text-white flex flex-col items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-violet-500 mb-3" />
-        <p className="text-xs text-white/50">მოწმდება გამოწერის სტატუსი...</p>
+        <p className="text-xs text-white/50">Checking subscription status...</p>
       </div>
     );
   }
@@ -125,7 +149,7 @@ export default function NewProjectPage() {
         ← {t('backToDashboard')}
       </Link>
 
-      <div className="w-full max-w-xl bg-white/[0.03] border border-white/10 rounded-3xl p-6 md:p-10 backdrop-blur-xl relative z-10 shadow-2xl">
+      <div className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-3xl p-6 md:p-10 backdrop-blur-xl relative z-10 shadow-2xl mt-10 md:mt-0">
         <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300 mx-auto mb-4">
           <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
           <span>AI Assistant Setup</span>
@@ -209,6 +233,124 @@ export default function NewProjectPage() {
               }
               className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-violet-500 transition"
             />
+          </div>
+
+          {/* 🎨 UI Customization + Live Mini Preview */}
+          <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-violet-300">
+              <Palette className="h-4 w-4" />
+              <span>Customize Chatbot Appearance</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[11px] text-white/60 mb-1">Bot Display Name</label>
+                  <input
+                    type="text"
+                    value={botName}
+                    onChange={(e) => setBotName(e.target.value)}
+                    placeholder="AI Assistant"
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-white/60 mb-1">Welcome Message</label>
+                  <input
+                    type="text"
+                    value={welcomeMessage}
+                    onChange={(e) => setWelcomeMessage(e.target.value)}
+                    placeholder="Hello! How can I help you today?"
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <label className="block text-[11px] text-white/60 mb-1.5">Brand Color</label>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {PRESET_COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => setPrimaryColor(color)}
+                          style={{ backgroundColor: color }}
+                          className={`w-6 h-6 rounded-full border-2 transition cursor-pointer ${
+                            primaryColor === color ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'
+                          }`}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={primaryColor}
+                        onChange={(e) => setPrimaryColor(e.target.value)}
+                        className="w-6 h-6 rounded-full bg-transparent border-0 cursor-pointer"
+                        title="Custom color"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-white/60 mb-1.5">Theme</label>
+                    <div className="flex rounded-lg border border-white/10 overflow-hidden text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setTheme('dark')}
+                        className={`px-2.5 py-1.5 cursor-pointer transition ${
+                          theme === 'dark' ? 'bg-white/15 text-white font-semibold' : 'text-white/50 hover:text-white'
+                        }`}
+                      >
+                        Dark
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTheme('light')}
+                        className={`px-2.5 py-1.5 cursor-pointer transition ${
+                          theme === 'light' ? 'bg-white text-black font-semibold' : 'text-white/50 hover:text-white'
+                        }`}
+                      >
+                        Light
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Mini Preview */}
+              <div
+                className={`rounded-2xl border overflow-hidden shadow-lg text-xs transition ${
+                  theme === 'dark'
+                    ? 'bg-[#0d0c14] border-white/15 text-white'
+                    : 'bg-white border-gray-200 text-gray-900'
+                }`}
+              >
+                <div
+                  style={{ backgroundColor: primaryColor }}
+                  className="px-3.5 py-2.5 text-white font-semibold flex items-center justify-between"
+                >
+                  <span className="truncate">🤖 {botName || 'AI Assistant'}</span>
+                  <span className="text-[10px] opacity-80">Online</span>
+                </div>
+                <div className="p-3 space-y-2">
+                  <div
+                    className={`p-2.5 rounded-xl rounded-bl-none max-w-[90%] text-[11px] leading-snug ${
+                      theme === 'dark' ? 'bg-white/10 text-white/90' : 'bg-gray-100 text-gray-800'
+                    }`}
+                  >
+                    {welcomeMessage || 'Hello! How can I help you today?'}
+                  </div>
+                  <div className="flex justify-end">
+                    <div
+                      style={{ backgroundColor: primaryColor }}
+                      className="px-2.5 py-1.5 rounded-xl rounded-br-none text-white text-[11px]"
+                    >
+                      Pricing?
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Source Tabs */}
