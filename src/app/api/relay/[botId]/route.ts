@@ -49,11 +49,6 @@ export async function OPTIONS(
   { params }: { params: Promise<{ botId: string }> },
 ) {
   const origin = normalizeOrigin(req.headers.get("origin"));
-  const rateLimit = await checkRateLimits([
-    { policy: "preflight", key: getClientIp(req) },
-  ]);
-  if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter, corsHeaders(origin));
-
   const { botId } = await params;
   const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");
   const isLocalhost = origin?.includes("localhost") || origin?.includes("127.0.0.1");
@@ -109,13 +104,19 @@ export async function POST(
       { status: 400, headers: corsHeaders(origin) },
     );
   }
-  const ip = getClientIp(req);
-  const ipLimit = await checkRateLimits([
-    { policy: "relayIp", key: ip },
-  ]);
-  if (!ipLimit.success) return rateLimitResponse(ipLimit.retryAfter, corsHeaders(origin));
 
-  const json = await req.json().catch(() => null);
+  const ip = getClientIp(req);
+  const [json, rateLimit] = await Promise.all([
+    req.json().catch(() => null),
+    checkRateLimits([
+      { policy: "relayIp", key: ip },
+      { policy: "relayClient", key: `${botId}:${ip}` },
+      { policy: "relayBot", key: botId },
+    ]),
+  ]);
+
+  if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter, corsHeaders(origin));
+
   const parsed = Body.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
@@ -124,12 +125,6 @@ export async function POST(
     );
   }
   const { message, history, visitorId } = parsed.data;
-
-  const rateLimit = await checkRateLimits([
-    { policy: "relayClient", key: `${botId}:${ip}` },
-    { policy: "relayBot", key: botId },
-  ]);
-  if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter, corsHeaders(origin));
 
   const { data: bot, error: botError } = await supabaseAdmin
     .from("bots")
@@ -150,13 +145,11 @@ export async function POST(
     );
   }
 
-  // 📊 თვიური მესიჯების ლიმიტის შემოწმება გეგმის მიხედვით
   if (bot.owner_id) {
-    const { data: owner } = await supabaseAdmin
-      .from("users")
-      .select("is_paid, plan")
-      .eq("id", bot.owner_id)
-      .maybeSingle();
+    const [{ data: owner }, { data: ownerBots }] = await Promise.all([
+      supabaseAdmin.from("users").select("is_paid, plan").eq("id", bot.owner_id).maybeSingle(),
+      supabaseAdmin.from("bots").select("id").eq("owner_id", bot.owner_id),
+    ]);
 
     if (owner && !owner.is_paid) {
       return NextResponse.json(
@@ -167,18 +160,11 @@ export async function POST(
 
     const plan = (owner?.plan || "starter").toLowerCase();
     const monthlyLimit = MONTHLY_MESSAGE_LIMITS[plan] ?? 1000;
-
-    const { data: ownerBots } = await supabaseAdmin
-      .from("bots")
-      .select("id")
-      .eq("owner_id", bot.owner_id);
-
     const ownerBotIds = (ownerBots || []).map((b) => b.id);
 
     if (ownerBotIds.length > 0) {
       const now = new Date();
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-
       const { count } = await supabaseAdmin
         .from("messages")
         .select("*", { count: "exact", head: true })
@@ -203,7 +189,6 @@ export async function POST(
 
   if (!isLocalhost && !isAppOrigin && !isValidMobileKey) {
     if (bot.allowed_origin && bot.allowed_origin !== origin) {
-      console.warn(`[relay] origin mismatch for bot ${botId}: expected ${bot.allowed_origin}, got ${origin}`);
       return NextResponse.json(
         { error: "This bot is not authorized for this domain." },
         { status: 403, headers: corsHeaders(origin) },
@@ -214,16 +199,24 @@ export async function POST(
   }
 
   try {
-    const chunks = await retrieveContext(message, { botId }, supabaseAdmin);
+    // მოკლე მისალმებაზე ("hello", "hi") არ ვხარჯავთ დროს ემბედინგების ძებნაში
+    const isShortGreeting = /^(hi|hello|hey|hola|გამარჯობა|სალამი)[!?. ]*$/i.test(message.trim());
+    const chunks = isShortGreeting
+      ? []
+      : await retrieveContext(message, { botId }, supabaseAdmin);
     const contextBlock = formatContextForPrompt(chunks);
 
     const systemInstruction = [
-      bot.system_prompt || "You are a helpful AI assistant.",
-      "\n\nLANGUAGE RULE: Always reply in the EXACT same language as the user's latest message (for example, if the user writes in English, reply in English; if in Georgian, reply in Georgian; if in Spanish, reply in Spanish).",
-      contextBlock
-        ? `\n\nRelevant context from the knowledge base (use this information to answer when relevant):\n\n${contextBlock}`
-        : "",
+      "You are a helpful, friendly, concise AI customer assistant.",
+      bot.system_prompt ? `\nBusiness instructions: ${bot.system_prompt}` : "",
+      contextBlock ? `\n\nRelevant knowledge base context:\n${contextBlock}` : "",
+      "\n\nCRITICAL LANGUAGE RULE: Reply ONLY in the exact same language as the user's latest message. If the user wrote in English (e.g. 'hello'), you MUST reply in English. Never reply in Georgian unless the user wrote in Georgian.",
     ].join("");
+
+    const generationConfig: Record<string, any> = {};
+    if (CHAT_MODEL.includes("2.5")) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
 
     const geminiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`,
@@ -232,6 +225,7 @@ export async function POST(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction }] },
+          generationConfig,
           contents: [
             ...history.map((h) => ({
               role: h.role === "assistant" ? "model" : "user",
@@ -244,9 +238,6 @@ export async function POST(
     );
 
     if (!geminiRes.ok) {
-      const errBody = await geminiRes.text().catch(() => "");
-      console.error("[relay] Gemini API error", geminiRes.status, errBody);
-
       if (geminiRes.status === 429) {
         return NextResponse.json(
           { error: "Service is temporarily busy. Please try again shortly." },
@@ -292,7 +283,7 @@ export async function POST(
           .update({ last_message_at: new Date().toISOString() })
           .eq("id", conversationId);
       } else {
-        const { data: newConv, error: convErr } = await supabaseAdmin
+        const { data: newConv } = await supabaseAdmin
           .from("conversations")
           .insert({
             bot_id: botId,
@@ -301,17 +292,14 @@ export async function POST(
           })
           .select("id")
           .single();
-
-        if (convErr) console.error("[relay] conversation insert error:", convErr.message);
         conversationId = newConv?.id;
       }
 
       if (conversationId) {
-        const { error: msgErr } = await supabaseAdmin.from("messages").insert([
+        await supabaseAdmin.from("messages").insert([
           { conversation_id: conversationId, bot_id: botId, role: "user", content: message },
           { conversation_id: conversationId, bot_id: botId, role: "assistant", content: reply },
         ]);
-        if (msgErr) console.error("[relay] messages insert error:", msgErr.message);
       }
     } catch (logErr) {
       console.error("[relay] analytics log error:", logErr);

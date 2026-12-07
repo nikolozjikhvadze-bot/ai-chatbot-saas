@@ -7,7 +7,7 @@ const supabaseAdmin = createClient(
 );
 
 const DEFAULT_SYSTEM_PROMPT =
-  "შენ ხარ დამხმარე ასისტენტი, რომელიც პასუხობს კითხვებს ამ საიტის შესახებ.";
+  "You are a helpful AI assistant that answers questions clearly and concisely about this business/site.";
 
 export class NotPaidError extends Error {
   constructor() {
