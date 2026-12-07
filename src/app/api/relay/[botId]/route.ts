@@ -251,7 +251,10 @@ export async function POST(
     }
 
     const data = await geminiRes.json();
-    const reply: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const reply: string | undefined =
+  data?.candidates?.[0]?.content?.parts
+    ?.map((p: { text?: string }) => p.text || "")
+    .join("") || undefined;
 
     if (!reply) {
       return NextResponse.json(
