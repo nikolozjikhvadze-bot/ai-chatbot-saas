@@ -64,6 +64,7 @@ export default function LandingPage() {
   const navItems = [
     { name: t('navFeatures' as any), href: '#features' },
     { name: t('navHowItWorks' as any), href: '#how-it-works' },
+    { name: 'Tutorial', href: '#tutorial' },
     { name: t('navPricing' as any), href: '#pricing' },
     { name: 'FAQ', href: '#faq' },
     { name: t('navContact' as any), href: '#contact' },

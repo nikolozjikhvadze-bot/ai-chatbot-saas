@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
 export const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL ?? "gemini-3.5-flash-lite";
-export const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+export const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 export const EMBEDDING_MODEL = "gemini-embedding-2";
 export const EMBEDDING_DIMENSIONS = 1536;
@@ -24,6 +24,7 @@ function statusOf(err: unknown): number | undefined {
   if (typeof msg === "string") {
     if (msg.includes("503") || msg.includes("UNAVAILABLE")) return 503;
     if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) return 429;
+    if (msg.includes("404") || msg.includes("NOT_FOUND")) return 404;
   }
   return undefined;
 }
