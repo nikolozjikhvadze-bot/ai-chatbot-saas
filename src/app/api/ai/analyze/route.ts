@@ -64,6 +64,8 @@ export async function POST(req: NextRequest) {
   ]);
   if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter);
 
+  let createdBotId: string | null = null;
+
   try {
     const contentLength = Number(req.headers.get("content-length") ?? 0);
     if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BYTES) {
@@ -95,7 +97,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (uploadedFiles.length > 0) {
+      if (
+        uploadedFiles.length > MAX_UPLOAD_FILES ||
+        uploadedFiles.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_BYTES
+      ) {
+        return NextResponse.json(
+          { error: "ფაილების რაოდენობა ან ჯამური ზომა დასაშვებ ზღვარს აჭარბებს." },
+          { status: 413 }
+        );
+      }
+    }
+
     const botId = await createBotForProject(dbUserId, title);
+    createdBotId = botId;
 
     await supabaseAdmin
       .from("bots")
@@ -120,24 +135,40 @@ export async function POST(req: NextRequest) {
         const htmlText = await siteRes.text();
         const readableText = extractReadableText(htmlText);
         sourceInfo = `Website URL: ${websiteUrl}\nExtracted website content:\n${readableText}`;
-      } catch (e) {
+      } catch {
         sourceInfo = `Website URL: ${websiteUrl} (Direct fetch failed; use accurate general knowledge about this website/business).`;
       }
     } else if (uploadedFiles.length > 0) {
-      if (
-        uploadedFiles.length > MAX_UPLOAD_FILES ||
-        uploadedFiles.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_BYTES
-      ) {
-        return NextResponse.json(
-          { error: "ფაილების რაოდენობა ან ჯამური ზომა დასაშვებ ზღვარს აჭარბებს." },
-          { status: 413 }
-        );
-      }
       await ingestUploadedFiles(botId, uploadedFiles);
-      sourceInfo = `Uploaded files (${uploadedFiles.length} total):\n${uploadedFiles
-        .slice(0, 60)
+
+      const priorityFiles = uploadedFiles
+        .filter(
+          (f) =>
+            /\.(html|htm|tsx|jsx|ts|js|md|txt|json|py|vue|svelte|css)$/i.test(f.name) &&
+            !f.name.includes("node_modules") &&
+            !f.name.includes("package-lock")
+        )
+        .slice(0, 12);
+
+      const fileSnippets: string[] = [];
+      let totalChars = 0;
+
+      for (const file of priorityFiles) {
+        if (totalChars >= 14000) break;
+        try {
+          const raw = await file.text();
+          const trimmed = raw.slice(0, 3500);
+          totalChars += trimmed.length;
+          fileSnippets.push(`--- FILE: ${file.name} ---\n${trimmed}`);
+        } catch {
+          // ignore unreadable files
+        }
+      }
+
+      sourceInfo = `Uploaded files (${uploadedFiles.length} total): ${uploadedFiles
+        .slice(0, 40)
         .map((file) => file.name)
-        .join("\n")}`;
+        .join(", ")}\n\nActual Code & Content Preview:\n${fileSnippets.join("\n\n")}`;
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
@@ -162,6 +193,7 @@ JSON structure requirements:
   1) What this mobile app is, what framework/structure the uploaded files indicate, and what core features/screens users interact with;
   2) Specifically how the embedded AI assistant will help mobile app users (in-app onboarding, feature guidance, troubleshooting, support);
   3) How the generated mobile chat screen and WebView/REST API integration connect to the YourBot relay endpoint.
+- "systemPrompt": Write a clear 4–6 sentence instruction block in ENGLISH summarizing this mobile app's exact features, purpose, and key details from the code so the AI assistant can accurately answer user questions about it.
 - "filesToCreate": Array of two files:
   1) "components/MobileChatbotScreen.tsx" — full React Native chat screen component calling \`${appUrl}/api/relay/${botId}\` with \`x-api-key\` header
   2) "lib/yourbotClient.ts" — clean TypeScript API helper for sending messages and conversation history to \`${appUrl}/api/relay/${botId}\``
@@ -176,9 +208,10 @@ Do NOT use Markdown fences (\`\`\`json ... \`\`\`), greetings, or any explanatio
 
 JSON structure requirements:
 - "analysis": Write a detailed, insightful review in ENGLISH (5–7 sentences) covering:
-  1) What this website/platform or business actually is (based strictly on the extracted content — never invent another industry like hotels if the site is about something else), what products/services it offers, and who its target audience is;
+  1) What this website/platform or business actually is (based strictly on the extracted content/code — never invent another industry if the code shows something specific), what products/services/pages it offers, and who its target audience is;
   2) Specifically what visitor questions, onboarding steps, pricing/support inquiries, and conversion tasks the AI chatbot will handle on this site;
   3) A brief summary of the generated widget and relay integration.
+- "systemPrompt": Write a clear 4–6 sentence instruction block in ENGLISH summarizing this exact website/business, its content, structure, products/services, and key facts extracted from the code so the AI assistant can accurately answer any visitor question about it.
 - "filesToCreate": Array of two files:
   1) "components/Chatbot.tsx" — full component code
   2) "app/api/chat/route.ts" — full API route code
@@ -194,53 +227,51 @@ Strict implementation requirements:
 3. Build \`app/api/chat/route.ts\` so it forwards requests to the Relay endpoint: \`${appUrl}/api/relay/${botId}\`.
 4. Put complete, production-ready code inside the \`content\` fields.`;
 
-    let parsedData: { analysis: string; filesToCreate: { path: string; content: string }[] };
-
-    try {
-      const ai = getGemini();
-      const response = await withModelFallback((model) =>
-        ai.models.generateContent({
-          model,
-          contents: promptText,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                analysis: { type: Type.STRING },
-                filesToCreate: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      path: { type: Type.STRING },
-                      content: { type: Type.STRING },
-                    },
-                    required: ["path", "content"],
+    const ai = getGemini();
+    const response = await withModelFallback((model) =>
+      ai.models.generateContent({
+        model,
+        contents: promptText,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              analysis: { type: Type.STRING },
+              systemPrompt: { type: Type.STRING },
+              filesToCreate: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    path: { type: Type.STRING },
+                    content: { type: Type.STRING },
                   },
+                  required: ["path", "content"],
                 },
               },
-              required: ["analysis", "filesToCreate"],
             },
+            required: ["analysis", "systemPrompt", "filesToCreate"],
           },
-        })
-      );
+        },
+      })
+    );
 
-      if (!response.text) {
-        throw new Error("Empty Gemini response");
-      }
-      parsedData = JSON.parse(response.text);
-    } catch (aiErr) {
-      console.warn("[analyze] Gemini unavailable, using resilient template:", aiErr);
-      parsedData = {
-        analysis: `${title} is configured with a custom 24/7 AI Assistant (${botName}) trained on your uploaded knowledge base. It answers customer questions in any language, captures leads around the clock, and logs visitor conversations into your Bot Analytics dashboard. Simply paste the embed script into your website or use the Mobile App WebView/API integration to go live immediately.`,
-        filesToCreate: [
-          {
-            path: isMobileApp ? "lib/yourbotClient.ts" : "app/api/chat/route.ts",
-            content: `export async function sendToYourBot(message: string, history: any[] = []) {\n  const res = await fetch("${appUrl}/api/relay/${botId}", {\n    method: "POST",\n    headers: { "Content-Type": "application/json" },\n    body: JSON.stringify({ message, history }),\n  });\n  return res.json();\n}`,
-          },
-        ],
-      };
+    if (!response.text) {
+      throw new Error("Empty Gemini response");
+    }
+
+    const parsedData: {
+      analysis: string;
+      systemPrompt: string;
+      filesToCreate: { path: string; content: string }[];
+    } = JSON.parse(response.text);
+
+    if (parsedData.systemPrompt) {
+      await supabaseAdmin
+        .from("bots")
+        .update({ system_prompt: parsedData.systemPrompt })
+        .eq("id", botId);
     }
 
     const { data: project, error: projectError } = await supabaseAdmin
@@ -266,13 +297,18 @@ Strict implementation requirements:
       filesToCreate: parsedData.filesToCreate || [],
     });
   } catch (error: any) {
+    if (createdBotId) {
+      await supabaseAdmin.from("bots").delete().eq("id", createdBotId);
+    }
     if (error instanceof NotPaidError || error instanceof LimitExceededError) {
       return NextResponse.json({ error: error.message }, { status: 403 });
     }
     console.error("[analyze] Gemini Error:", error);
-    const message = isQuotaError(error)
-      ? "Gemini API-ს უფასო ლიმიტი ამოიწურა. სცადეთ რამდენიმე წუთში."
+    const msg = String(error?.message || "");
+    const isBusy = isQuotaError(error) || msg.includes("503") || msg.includes("UNAVAILABLE");
+    const message = isBusy
+      ? "AI სერვერი დროებით გადატვირთულია. გთხოვთ სცადოთ 5-10 წამში."
       : `სერვერის შეცდომა: ${error.message}`;
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: message }, { status: isBusy ? 503 : 500 });
   }
 }

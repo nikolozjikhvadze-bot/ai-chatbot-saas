@@ -1,6 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
 
-export const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL ?? "gemini-3.5-flash-lite";
+const envChatModel = process.env.GEMINI_CHAT_MODEL;
+export const CHAT_MODEL =
+  envChatModel && !envChatModel.includes("2.5-flash-lite")
+    ? envChatModel
+    : "gemini-3.5-flash-lite";
+
 export const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 export const EMBEDDING_MODEL = "gemini-embedding-2";
@@ -37,7 +42,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function withRetry<T>(
   fn: () => Promise<T>,
-  { retries = 3, baseMs = 1200 }: { retries?: number; baseMs?: number } = {},
+  { retries = 3, baseMs = 900 }: { retries?: number; baseMs?: number } = {},
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -46,7 +51,7 @@ export async function withRetry<T>(
       const status = statusOf(err);
       const retryable = status === 429 || (status !== undefined && status >= 500);
       if (!retryable || attempt >= retries) throw err;
-      await sleep(baseMs * 2 ** attempt + Math.random() * 300);
+      await sleep(baseMs * 2 ** attempt + Math.random() * 250);
     }
   }
 }
@@ -59,7 +64,7 @@ export async function withModelFallback<T>(
 
   for (const model of models) {
     try {
-      return await withRetry(() => fn(model), { retries: 2, baseMs: 1000 });
+      return await withRetry(() => fn(model), { retries: 2, baseMs: 800 });
     } catch (err) {
       lastError = err;
       const status = statusOf(err);

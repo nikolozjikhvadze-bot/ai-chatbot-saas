@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { CHAT_MODEL } from "@/lib/gemini";
+import { getGemini, withModelFallback, isQuotaError } from "@/lib/gemini";
 import { retrieveContext, formatContextForPrompt } from "@/core/retrieval";
 import { checkRateLimits, getClientIp, rateLimitResponse } from "@/lib/rate-limits";
 
@@ -199,7 +199,6 @@ export async function POST(
   }
 
   try {
-    // მოკლე მისალმებაზე ("hello", "hi") არ ვხარჯავთ დროს ემბედინგების ძებნაში
     const isShortGreeting = /^(hi|hello|hey|hola|გამარჯობა|სალამი)[!?. ]*$/i.test(message.trim());
     const chunks = isShortGreeting
       ? []
@@ -208,53 +207,29 @@ export async function POST(
 
     const systemInstruction = [
       "You are a helpful, friendly, concise AI customer assistant.",
-      bot.system_prompt ? `\nBusiness instructions: ${bot.system_prompt}` : "",
+      bot.system_prompt ? `\nBusiness instructions & knowledge:\n${bot.system_prompt}` : "",
       contextBlock ? `\n\nRelevant knowledge base context:\n${contextBlock}` : "",
       "\n\nCRITICAL LANGUAGE RULE: Reply ONLY in the exact same language as the user's latest message. If the user wrote in English (e.g. 'hello'), you MUST reply in English. Never reply in Georgian unless the user wrote in Georgian.",
     ].join("");
 
-    const generationConfig: Record<string, any> = {};
-    if (CHAT_MODEL.includes("2.5")) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
-    }
-
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          generationConfig,
-          contents: [
-            ...history.map((h) => ({
-              role: h.role === "assistant" ? "model" : "user",
-              parts: [{ text: h.content }],
-            })),
-            { role: "user", parts: [{ text: message }] },
-          ],
-        }),
-      },
+    const ai = getGemini();
+    const response = await withModelFallback((model) =>
+      ai.models.generateContent({
+        model,
+        contents: [
+          ...history.map((h) => ({
+            role: (h.role === "assistant" ? "model" : "user") as "user" | "model",
+            parts: [{ text: h.content }],
+          })),
+          { role: "user" as const, parts: [{ text: message }] },
+        ],
+        config: {
+          systemInstruction,
+        },
+      })
     );
 
-    if (!geminiRes.ok) {
-      if (geminiRes.status === 429) {
-        return NextResponse.json(
-          { error: "Service is temporarily busy. Please try again shortly." },
-          { status: 503, headers: corsHeaders(origin) },
-        );
-      }
-      return NextResponse.json(
-        { error: "Failed to generate response." },
-        { status: 502, headers: corsHeaders(origin) },
-      );
-    }
-
-    const data = await geminiRes.json();
-    const reply: string | undefined =
-  data?.candidates?.[0]?.content?.parts
-    ?.map((p: { text?: string }) => p.text || "")
-    .join("") || undefined;
+    const reply = response.text?.trim();
 
     if (!reply) {
       return NextResponse.json(
@@ -309,11 +284,18 @@ export async function POST(
     }
 
     return NextResponse.json({ reply }, { headers: corsHeaders(origin) });
-  } catch (err) {
+  } catch (err: any) {
     console.error("[relay] unexpected error", err);
+    const msg = String(err?.message || "");
+    if (isQuotaError(err) || msg.includes("503") || msg.includes("UNAVAILABLE")) {
+      return NextResponse.json(
+        { error: "Service is temporarily busy. Please try again shortly." },
+        { status: 503, headers: corsHeaders(origin) },
+      );
+    }
     return NextResponse.json(
-      { error: "Server error." },
-      { status: 500, headers: corsHeaders(origin) },
+      { error: "Failed to generate response." },
+      { status: 502, headers: corsHeaders(origin) },
     );
   }
 }
