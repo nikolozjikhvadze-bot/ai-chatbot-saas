@@ -1,17 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
 
-/**
- * ჩატის მოდელი. ნაგულისხმევი: gemini-3.5-flash-lite (უფასო გეგმაზე ხელმისაწვდომი).
- * ქართულის უკეთესი ხარისხისთვის სცადე gemini-3.8-flash.
- * მოდელების სახელები იცვლება/უქმდება: https://ai.google.dev/gemini-api/docs/deprecations
- */
 export const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL ?? "gemini-3.5-flash-lite";
+export const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
-/**
- * ემბედინგის მოდელი განზრახ მუდმივაა და არა env: მისი შეცვლა ყველა არსებული
- * chunk-ის ხელახლა დაემბედინგებას მოითხოვს (სხვადასხვა მოდელის ვექტორული სივრცე შეუთავსებელია).
- * განზომილება უნდა ემთხვეოდეს DB-ს: vector(1536).
- */
 export const EMBEDDING_MODEL = "gemini-embedding-2";
 export const EMBEDDING_DIMENSIONS = 1536;
 
@@ -28,23 +19,24 @@ export function getGemini(): GoogleGenAI {
 
 function statusOf(err: unknown): number | undefined {
   const status = (err as { status?: unknown } | null)?.status;
-  return typeof status === "number" ? status : undefined;
+  if (typeof status === "number") return status;
+  const msg = (err as { message?: unknown } | null)?.message;
+  if (typeof msg === "string") {
+    if (msg.includes("503") || msg.includes("UNAVAILABLE")) return 503;
+    if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) return 429;
+  }
+  return undefined;
 }
 
-/** 429: უფასო გეგმის წუთობრივი/დღიური ლიმიტი ამოიწურა. */
 export function isQuotaError(err: unknown): boolean {
   return statusOf(err) === 429;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * ავტომატური retry exponential backoff-ით 429/5xx შეცდომებზე.
- * უფასო გეგმაზე 429 ხშირია, განსაკუთრებით ინგესტის ბაჩებზე.
- */
 export async function withRetry<T>(
   fn: () => Promise<T>,
-  { retries = 4, baseMs = 1500 }: { retries?: number; baseMs?: number } = {},
+  { retries = 3, baseMs = 1200 }: { retries?: number; baseMs?: number } = {},
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -57,4 +49,27 @@ export async function withRetry<T>(
     }
   }
 }
+
+export async function withModelFallback<T>(
+  fn: (model: string) => Promise<T>,
+): Promise<T> {
+  const models = Array.from(new Set([CHAT_MODEL, ...FALLBACK_MODELS]));
+  let lastError: unknown;
+
+  for (const model of models) {
+    try {
+      return await withRetry(() => fn(model), { retries: 2, baseMs: 1000 });
+    } catch (err) {
+      lastError = err;
+      const status = statusOf(err);
+      if (status !== 503 && status !== 429 && status !== 404) {
+        throw err;
+      }
+      console.warn(`[gemini] Model ${model} failed (${status}), trying next fallback...`);
+    }
+  }
+
+  throw lastError;
+}
+
 export const ai = getGemini();

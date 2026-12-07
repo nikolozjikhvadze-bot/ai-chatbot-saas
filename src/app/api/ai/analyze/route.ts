@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Type } from "@google/genai";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@supabase/supabase-js";
-import { CHAT_MODEL, getGemini, withRetry, isQuotaError } from "@/lib/gemini";
+import { getGemini, withModelFallback, isQuotaError } from "@/lib/gemini";
 import { requirePaidDbUserId, createBotForProject, NotPaidError, LimitExceededError } from "@/lib/bots";
 import { ingestUploadedFiles } from "@/lib/ingest/ingest-uploaded-files";
 import { checkRateLimits, rateLimitResponse } from "@/lib/rate-limits";
@@ -196,9 +196,9 @@ Strict implementation requirements:
 
     const ai = getGemini();
 
-    const response = await withRetry(() =>
+    const response = await withModelFallback((model) =>
       ai.models.generateContent({
-        model: CHAT_MODEL,
+        model,
         contents: promptText,
         config: {
           responseMimeType: "application/json",
