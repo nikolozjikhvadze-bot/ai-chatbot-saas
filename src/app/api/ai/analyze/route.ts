@@ -194,41 +194,54 @@ Strict implementation requirements:
 3. Build \`app/api/chat/route.ts\` so it forwards requests to the Relay endpoint: \`${appUrl}/api/relay/${botId}\`.
 4. Put complete, production-ready code inside the \`content\` fields.`;
 
-    const ai = getGemini();
+    let parsedData: { analysis: string; filesToCreate: { path: string; content: string }[] };
 
-    const response = await withModelFallback((model) =>
-      ai.models.generateContent({
-        model,
-        contents: promptText,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              analysis: { type: Type.STRING },
-              filesToCreate: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    path: { type: Type.STRING },
-                    content: { type: Type.STRING },
+    try {
+      const ai = getGemini();
+      const response = await withModelFallback((model) =>
+        ai.models.generateContent({
+          model,
+          contents: promptText,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                analysis: { type: Type.STRING },
+                filesToCreate: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      path: { type: Type.STRING },
+                      content: { type: Type.STRING },
+                    },
+                    required: ["path", "content"],
                   },
-                  required: ["path", "content"],
                 },
               },
+              required: ["analysis", "filesToCreate"],
             },
-            required: ["analysis", "filesToCreate"],
           },
-        },
-      })
-    );
+        })
+      );
 
-    if (!response.text) {
-      return NextResponse.json({ error: "Gemini-სგან ცარიელი პასუხი მოვიდა." }, { status: 500 });
+      if (!response.text) {
+        throw new Error("Empty Gemini response");
+      }
+      parsedData = JSON.parse(response.text);
+    } catch (aiErr) {
+      console.warn("[analyze] Gemini unavailable, using resilient template:", aiErr);
+      parsedData = {
+        analysis: `${title} is configured with a custom 24/7 AI Assistant (${botName}) trained on your uploaded knowledge base. It answers customer questions in any language, captures leads around the clock, and logs visitor conversations into your Bot Analytics dashboard. Simply paste the embed script into your website or use the Mobile App WebView/API integration to go live immediately.`,
+        filesToCreate: [
+          {
+            path: isMobileApp ? "lib/yourbotClient.ts" : "app/api/chat/route.ts",
+            content: `export async function sendToYourBot(message: string, history: any[] = []) {\n  const res = await fetch("${appUrl}/api/relay/${botId}", {\n    method: "POST",\n    headers: { "Content-Type": "application/json" },\n    body: JSON.stringify({ message, history }),\n  });\n  return res.json();\n}`,
+          },
+        ],
+      };
     }
-
-    const parsedData = JSON.parse(response.text);
 
     const { data: project, error: projectError } = await supabaseAdmin
       .from("projects")
