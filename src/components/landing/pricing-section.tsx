@@ -7,9 +7,10 @@ import { useTranslation } from '@/context/LanguageContext';
 
 interface PricingSectionProps {
   isPaid?: boolean;
+  activePlan?: string | null;
 }
 
-export default function PricingSection({ isPaid = false }: PricingSectionProps) {
+export default function PricingSection({ isPaid = false, activePlan = null }: PricingSectionProps) {
   const { t, language } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isAnnual, setIsAnnual] = useState(false);
@@ -29,6 +30,7 @@ export default function PricingSection({ isPaid = false }: PricingSectionProps) 
 
   const plans = [
     {
+      id: 'starter',
       name: t('planStarterTitle'),
       priceMonthly: "$29",
       priceAnnual: "$290",
@@ -44,6 +46,7 @@ export default function PricingSection({ isPaid = false }: PricingSectionProps) 
       ctaLink: "https://whop.com/yourbot/yourbot-starter/"
     },
     {
+      id: 'pro',
       name: t('planProTitle'),
       priceMonthly: "$69",
       priceAnnual: "$690",
@@ -59,6 +62,7 @@ export default function PricingSection({ isPaid = false }: PricingSectionProps) 
       ctaLink: "https://whop.com/yourbot/yourbot-pro-plan/"
     },
     {
+      id: 'scale',
       name: t('planScaleTitle'),
       priceMonthly: "$139",
       priceAnnual: "$1,390",
@@ -74,7 +78,8 @@ export default function PricingSection({ isPaid = false }: PricingSectionProps) 
     }
   ];
 
-  const manageSubscriptionLink = "https://whop.com/hub/"; 
+  const manageSubscriptionLink = "https://whop.com/hub/";
+  const normalizedActivePlan = activePlan?.toLowerCase().trim() || null;
 
   return (
     <div id="pricing" ref={containerRef} className="relative h-auto py-20 md:h-[220vh] bg-transparent">
@@ -85,7 +90,6 @@ export default function PricingSection({ isPaid = false }: PricingSectionProps) 
           <div className="absolute bottom-10 right-10 h-[250px] w-[250px] sm:w-[400px] rounded-full bg-fuchsia-500/10 blur-[120px]" />
         </div>
 
-        {/* Scroll-driven animated tracer line wrapping the section - ჩანს მხოლოდ დესკტოპზე */}
         <div className="pointer-events-none absolute inset-12 rounded-3xl overflow-hidden border-0 md:border md:border-white/15 hidden md:block">
           <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" fill="none">
             <rect
@@ -164,112 +168,128 @@ export default function PricingSection({ isPaid = false }: PricingSectionProps) 
           </div>
 
           <div className="relative z-10 mt-6 grid grid-cols-1 gap-4 md:grid-cols-3 sm:mt-6">
-            {plans.map((plan, index) => (
-              <div 
-                key={index}
-                className={`relative flex flex-col justify-between rounded-2xl border ${
-                  plan.popular 
-                    ? 'border-violet-500/50 bg-gradient-to-b from-violet-500/[0.08] to-white/[0.02] shadow-xl shadow-violet-500/10' 
-                    : 'border-white/10 bg-white/[0.02]'
-                } p-5 backdrop-blur-xl sm:p-6`}
-              >
-                {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                    {t('pricingPopular')}
-                  </div>
-                )}
+            {plans.map((plan, index) => {
+              const isCurrentPlan = isPaid && (normalizedActivePlan ? normalizedActivePlan === plan.id : plan.id === 'starter');
 
-                <div>
-                  <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                  <p className="mt-1 text-[11px] text-white/50 min-h-[28px]">
-                    {plan.desc}
-                  </p>
-
-                  <div className="mt-3 flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold tracking-tight text-white">
-                      {isAnnual ? plan.priceAnnual : plan.priceMonthly}
-                    </span>
-                    <span className="text-[11px] text-white/50">
-                      {isAnnual ? t('pricingPerYear') : t('pricingPerMonth')}
-                    </span>
-                  </div>
-
-                  {isPaid ? (
-                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-[11px] font-medium text-emerald-300">
-                      <ShieldCheck className="h-3 w-3 text-emerald-400" />
-                      <span>{t('pricingActiveSub')}</span>
-                    </div>
-                  ) : (
-                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 border border-violet-500/30 px-2 py-1 text-[11px] font-medium text-violet-300">
-                      <Sparkles className="h-3 w-3 text-fuchsia-400" />
-                      <span>
-                        {language === 'geo' 
-                          ? `${plan.trialDays}-დღიანი უფასო ტრიალი` 
-                          : `${plan.trialDays}-day free trial included`}
-                      </span>
+              return (
+                <div 
+                  key={index}
+                  className={`relative flex flex-col justify-between rounded-2xl border ${
+                    isCurrentPlan
+                      ? 'border-emerald-500/60 bg-gradient-to-b from-emerald-500/[0.08] to-white/[0.02] shadow-xl shadow-emerald-500/10'
+                      : plan.popular 
+                        ? 'border-violet-500/50 bg-gradient-to-b from-violet-500/[0.08] to-white/[0.02] shadow-xl shadow-violet-500/10' 
+                        : 'border-white/10 bg-white/[0.02]'
+                  } p-5 backdrop-blur-xl sm:p-6`}
+                >
+                  {plan.popular && !isCurrentPlan && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                      {t('pricingPopular')}
                     </div>
                   )}
 
-                  <div className="mt-4 border-t border-white/10 pt-4">
-                    <ul className="space-y-2">
-                      {plan.features.map((feature, idx) => (
-                        <li key={idx} className="flex items-center gap-2 text-xs text-white/80">
-                          <div className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-violet-400">
-                            <Check className="h-2.5 w-2.5" />
-                          </div>
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                  {isCurrentPlan && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black">
+                      {language === 'geo' ? 'აქტიური გეგმა' : 'Current Plan'}
+                    </div>
+                  )}
 
-                <div className="mt-5 pt-4 border-t border-white/10 flex flex-col gap-2">
-                  <a 
-                    href={isPaid ? manageSubscriptionLink : plan.ctaLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 ${
-                      isPaid
-                        ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40'
-                        : plan.popular 
-                          ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 shadow-lg shadow-violet-500/25' 
-                          : 'bg-white/10 hover:bg-white/20'
-                    }`}
-                  >
-                    <span className={`flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm transition duration-300 ${
-                      isPaid 
-                        ? 'bg-[#0d0c14]/80 group-hover:bg-transparent' 
-                        : !isPaid && plan.popular 
+                  <div>
+                    <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+                    <p className="mt-1 text-[11px] text-white/50 min-h-[28px]">
+                      {plan.desc}
+                    </p>
+
+                    <div className="mt-3 flex items-baseline gap-1">
+                      <span className="text-3xl font-extrabold tracking-tight text-white">
+                        {isAnnual ? plan.priceAnnual : plan.priceMonthly}
+                      </span>
+                      <span className="text-[11px] text-white/50">
+                        {isAnnual ? t('pricingPerYear') : t('pricingPerMonth')}
+                      </span>
+                    </div>
+
+                    {isCurrentPlan ? (
+                      <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-[11px] font-medium text-emerald-300">
+                        <ShieldCheck className="h-3 w-3 text-emerald-400" />
+                        <span>{t('pricingActiveSub')}</span>
+                      </div>
+                    ) : (
+                      <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 border border-violet-500/30 px-2 py-1 text-[11px] font-medium text-violet-300">
+                        <Sparkles className="h-3 w-3 text-fuchsia-400" />
+                        <span>
+                          {isPaid
+                            ? (language === 'geo' ? 'გეგმის შეცვლა / განახლება' : 'Switch or upgrade plan')
+                            : (language === 'geo'
+                                ? `${plan.trialDays}-დღიანი უფასო ტრიალი`
+                                : `${plan.trialDays}-day free trial included`)}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="mt-4 border-t border-white/10 pt-4">
+                      <ul className="space-y-2">
+                        {plan.features.map((feature, idx) => (
+                          <li key={idx} className="flex items-center gap-2 text-xs text-white/80">
+                            <div className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-violet-400">
+                              <Check className="h-2.5 w-2.5" />
+                            </div>
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-4 border-t border-white/10 flex flex-col gap-2">
+                    <a 
+                      href={isCurrentPlan ? manageSubscriptionLink : plan.ctaLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 ${
+                        isCurrentPlan
+                          ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40'
+                          : plan.popular 
+                            ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 shadow-lg shadow-violet-500/25' 
+                            : 'bg-white/10 hover:bg-white/20'
+                      }`}
+                    >
+                      <span className={`flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm transition duration-300 ${
+                        isCurrentPlan 
                           ? 'bg-[#0d0c14]/80 group-hover:bg-transparent' 
-                          : 'bg-transparent'
-                    }`}>
-                      {isPaid ? (
-                        <>
-                          <Settings className="h-3.5 w-3.5 text-emerald-400 transition-transform duration-300 group-hover:rotate-45" />
-                          <span className="text-emerald-300 font-semibold">
-                            {t('pricingManageSub') !== 'pricingManageSub'
-                              ? t('pricingManageSub')
-                              : (language === 'geo' ? 'გამოწერის მართვა / გაუქმება' : 'Manage / Cancel Subscription')}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          {t('pricingCtaFreeTrial')}
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                        </>
-                      )}
-                    </span>
-                  </a>
+                          : plan.popular 
+                            ? 'bg-[#0d0c14]/80 group-hover:bg-transparent' 
+                            : 'bg-transparent'
+                      }`}>
+                        {isCurrentPlan ? (
+                          <>
+                            <Settings className="h-3.5 w-3.5 text-emerald-400 transition-transform duration-300 group-hover:rotate-45" />
+                            <span className="text-emerald-300 font-semibold">
+                              {t('pricingManageSub') !== 'pricingManageSub'
+                                ? t('pricingManageSub')
+                                : (language === 'geo' ? 'გამოწერის მართვა / გაუქმება' : 'Manage / Cancel Subscription')}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {isPaid
+                              ? (language === 'geo' ? `${plan.name}-ზე გადასვლა` : `Switch to ${plan.name}`)
+                              : t('pricingCtaFreeTrial')}
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                          </>
+                        )}
+                      </span>
+                    </a>
 
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/40 pt-1">
-                    <ShieldCheck className="h-3 w-3 text-violet-400" />
-                    <span>{t('whopSecurePayment')}</span>
+                    <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/40 pt-1">
+                      <ShieldCheck className="h-3 w-3 text-violet-400" />
+                      <span>{t('whopSecurePayment')}</span>
+                    </div>
                   </div>
-                </div>
 
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
 
         </div>
