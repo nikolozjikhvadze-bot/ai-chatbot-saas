@@ -14,7 +14,7 @@ export default function Footer() {
       </div>
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-5">
           
           {/* Brand Info */}
           <div className="md:col-span-1">
@@ -60,6 +60,35 @@ export default function Footer() {
               <li>
                 <a href="#contact" className="transition hover:text-white">
                   {t('footerNavContact')}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Solutions (SEO Pages) */}
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white/80">
+              Solutions
+            </h4>
+            <ul className="mt-3 space-y-2 text-xs text-white/60">
+              <li>
+                <a href="/ai-chatbot-for-hotels" className="transition hover:text-white">
+                  AI Chatbot for Hotels
+                </a>
+              </li>
+              <li>
+                <a href="/ai-chatbot-for-clinics" className="transition hover:text-white">
+                  AI Chatbot for Clinics
+                </a>
+              </li>
+              <li>
+                <a href="/ai-chatbot-for-ecommerce" className="transition hover:text-white">
+                  AI Chatbot for E-Commerce
+                </a>
+              </li>
+              <li>
+                <a href="/#live-demo" className="transition hover:text-white">
+                  Live Website Demo
                 </a>
               </li>
             </ul>
