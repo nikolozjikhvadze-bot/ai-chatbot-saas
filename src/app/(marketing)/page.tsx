@@ -27,13 +27,13 @@ export default function LandingPage() {
   const { t } = useTranslation();
 
   const [isPaid, setIsPaid] = useState(false);
+  const [activePlan, setActivePlan] = useState<string | null>(null);
 
-  // Meta Pixel CompleteRegistration თრექინგი მხოლოდ ახალი რეგისტრაციისთვის
   useEffect(() => {
     if (isLoaded && isSignedIn && user?.createdAt && user?.id) {
       const createdAtTime = new Date(user.createdAt).getTime();
       const now = new Date().getTime();
-      const isBrandNewUser = (now - createdAtTime) < 120000; // თუ შეიქმნა ბოლო 2 წუთში
+      const isBrandNewUser = (now - createdAtTime) < 120000;
 
       const trackingKey = `fb_reg_tracked_${user.id}`;
       const hasTracked = localStorage.getItem(trackingKey);
@@ -52,6 +52,7 @@ export default function LandingPage() {
         const res = await fetch('/api/user/status');
         const data = await res.json();
         setIsPaid(Boolean(data.isPaid));
+        setActivePlan(data.plan || null);
       } catch (err) {
         console.error("Failed to fetch user status:", err);
       }
@@ -241,7 +242,7 @@ export default function LandingPage() {
       <FeaturesSection />
       <HowItWorksSection />
       <LiveDemoTester />
-      <PricingSection isPaid={isPaid} />
+      <PricingSection isPaid={isPaid} activePlan={activePlan} />
       <FAQSection />
       <ContactSection />
       <Footer />
