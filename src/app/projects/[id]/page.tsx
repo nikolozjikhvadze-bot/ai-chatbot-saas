@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
 import TelegramLeadSettings from '@/components/TelegramLeadSettings';
+import BotSettingsTab from '@/components/BotSettingsTab';
 
 interface GeneratedFile { path: string; content: string; }
 interface Project {
@@ -38,7 +39,7 @@ export default function ProjectDetailPage() {
   const [copiedMobileUrl, setCopiedMobileUrl] = useState(false);
   const [copiedMobileExample, setCopiedMobileExample] = useState(false);
   const [copiedMobileApi, setCopiedMobileApi] = useState(false);
-  const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'leads' | 'code'>('embed');
+  const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'leads' | 'settings' | 'code'>('embed');
 
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -301,6 +302,16 @@ const { reply } = await res.json();`;
             📩 Leads & Telegram
           </button>
           <button
+            onClick={() => setActiveTab('settings')}
+            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeTab === 'settings'
+                ? 'border-violet-500 text-white'
+                : 'border-transparent text-white/40 hover:text-white/70'
+            }`}
+          >
+            ⚙️ Edit Bot
+          </button>
+          <button
             onClick={() => setActiveTab('code')}
             className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
               activeTab === 'code'
@@ -487,7 +498,12 @@ const { reply } = await res.json();`;
           <TelegramLeadSettings projectId={project.id} />
         )}
 
-        {/* Tab 5: Developer Code */}
+        {/* Tab 5: Edit Bot */}
+        {activeTab === 'settings' && (
+          <BotSettingsTab projectId={project.id} />
+        )}
+
+        {/* Tab 6: Developer Code */}
         {activeTab === 'code' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 gap-6">
