@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
+import TelegramLeadSettings from '@/components/TelegramLeadSettings';
 
 interface GeneratedFile { path: string; content: string; }
 interface Project {
@@ -37,7 +38,7 @@ export default function ProjectDetailPage() {
   const [copiedMobileUrl, setCopiedMobileUrl] = useState(false);
   const [copiedMobileExample, setCopiedMobileExample] = useState(false);
   const [copiedMobileApi, setCopiedMobileApi] = useState(false);
-  const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'code'>('embed');
+  const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'leads' | 'code'>('embed');
 
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -290,6 +291,16 @@ const { reply } = await res.json();`;
             📊 Bot Analytics
           </button>
           <button
+            onClick={() => setActiveTab('leads')}
+            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeTab === 'leads'
+                ? 'border-violet-500 text-white'
+                : 'border-transparent text-white/40 hover:text-white/70'
+            }`}
+          >
+            📩 Leads & Telegram
+          </button>
+          <button
             onClick={() => setActiveTab('code')}
             className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
               activeTab === 'code'
@@ -326,7 +337,6 @@ const { reply } = await res.json();`;
         {/* Tab 2: Mobile App */}
         {activeTab === 'mobile' && (
           <div className="space-y-6">
-            {/* WebView Option */}
             <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-5 shadow-2xl">
               <div>
                 <h3 className="text-lg font-bold text-white">Option 1: WebView URL (React Native, Flutter, iOS, Android)</h3>
@@ -370,7 +380,6 @@ const { reply } = await res.json();`;
               </div>
             </div>
 
-            {/* Native REST API Option */}
             <div className="p-6 md:p-8 rounded-3xl border border-white/10 bg-[#0d0c14] space-y-4 shadow-2xl">
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -473,7 +482,12 @@ const { reply } = await res.json();`;
           </div>
         )}
 
-        {/* Tab 4: Developer Code */}
+        {/* Tab 4: Leads & Telegram */}
+        {activeTab === 'leads' && (
+          <TelegramLeadSettings projectId={project.id} />
+        )}
+
+        {/* Tab 5: Developer Code */}
         {activeTab === 'code' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 gap-6">
