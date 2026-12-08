@@ -14,6 +14,7 @@ import Logo from '@/components/Logo';
 import Footer from '@/components/landing/footer';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useTranslation } from '@/context/LanguageContext';
+import LiveDemoTester from '@/components/landing/live-demo-tester';
 
 const ChatbotWidget = dynamic(() => import('@/components/chatWidget'), {
   ssr: false,
@@ -239,6 +240,7 @@ export default function LandingPage() {
       <HeroTunnel />
       <FeaturesSection />
       <HowItWorksSection />
+      <LiveDemoTester />
       <PricingSection isPaid={isPaid} />
       <FAQSection />
       <ContactSection />
