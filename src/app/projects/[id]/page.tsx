@@ -7,6 +7,7 @@ import { useTranslation } from '@/context/LanguageContext';
 import TelegramLeadSettings from '@/components/TelegramLeadSettings';
 import BotSettingsTab from '@/components/BotSettingsTab';
 import ConversationTranscriptsTab from '@/components/ConversationTranscriptsTab';
+import RetrainKnowledgeCard from '@/components/RetrainKnowledgeCard';
 
 interface GeneratedFile { path: string; content: string; }
 interface Project {
@@ -15,6 +16,10 @@ interface Project {
   ai_review: string;
   generated_code: GeneratedFile[];
   bot_id: string;
+  system_prompt?: string;
+  widget_color?: string;
+  welcome_message?: string;
+  source_url?: string;
 }
 interface Message { role: 'user' | 'assistant'; content: string; }
 interface AnalyticsData {
@@ -514,9 +519,24 @@ const { reply } = await res.json();`;
           <TelegramLeadSettings projectId={project.id} />
         )}
 
-        {/* Tab 6: Edit Bot */}
+        {/* Tab 6: Edit Bot & Retrain */}
         {activeTab === 'settings' && (
-          <BotSettingsTab projectId={project.id} />
+          <div className="space-y-6">
+            <BotSettingsTab
+              projectId={project.id}
+              initialTitle={project.title}
+              initialSystemPrompt={project.system_prompt}
+              initialWidgetColor={project.widget_color}
+              initialWelcomeMessage={project.welcome_message}
+              onSaved={(updated) =>
+                setProject((prev) => (prev ? { ...prev, ...updated } : prev))
+              }
+            />
+            <RetrainKnowledgeCard
+              projectId={project.id}
+              initialUrl={project.source_url || ''}
+            />
+          </div>
         )}
 
         {/* Tab 7: Developer Code */}
