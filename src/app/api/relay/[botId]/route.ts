@@ -25,6 +25,14 @@ function getMobileApiKey(botId: string): string {
   return crypto.createHmac("sha256", secret).update(botId).digest("hex").slice(0, 32);
 }
 
+function safeCompareKeys(provided: string | null, expected: string): boolean {
+  if (!provided) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 function normalizeOrigin(origin: string | null): string | null {
   if (!origin) return null;
   try {
@@ -32,6 +40,16 @@ function normalizeOrigin(origin: string | null): string | null {
     return `${u.protocol}//${u.host}`;
   } catch {
     return null;
+  }
+}
+
+function isDevLocalhost(origin: string | null): boolean {
+  if (process.env.NODE_ENV === "production" || !origin) return false;
+  try {
+    const u = new URL(origin);
+    return u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  } catch {
+    return false;
   }
 }
 
@@ -51,7 +69,7 @@ export async function OPTIONS(
   const origin = normalizeOrigin(req.headers.get("origin"));
   const { botId } = await params;
   const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");
-  const isLocalhost = origin?.includes("localhost") || origin?.includes("127.0.0.1");
+  const isLocalhost = isDevLocalhost(origin);
   const isAppOrigin = Boolean(appOrigin && origin === appOrigin);
 
   if (z.string().uuid().safeParse(botId).success && !isLocalhost && !isAppOrigin) {
@@ -182,10 +200,10 @@ export async function POST(
   }
 
   const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");
-  const isLocalhost = origin?.includes("localhost") || origin?.includes("127.0.0.1");
+  const isLocalhost = isDevLocalhost(origin);
   const isAppOrigin = Boolean(appOrigin && origin === appOrigin);
   const apiKey = req.headers.get("x-api-key");
-  const isValidMobileKey = Boolean(apiKey && apiKey === getMobileApiKey(botId));
+  const isValidMobileKey = safeCompareKeys(apiKey, getMobileApiKey(botId));
 
   if (!isLocalhost && !isAppOrigin && !isValidMobileKey) {
     if (bot.allowed_origin && bot.allowed_origin !== origin) {

@@ -1,11 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
+import { checkRateLimits, getClientIp, rateLimitResponse } from '@/lib/rate-limits';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
+
+function isSafePublicUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.startsWith('[::1]')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function stripHtml(html: string): string {
   return html
@@ -27,6 +53,16 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const ip = getClientIp(req);
+    const rl = await checkRateLimits([
+      { policy: 'ingestHour', key: userId },
+      { policy: 'ingestDay', key: userId },
+      { policy: 'authenticatedWrite', key: ip },
+    ]);
+    if (!rl.success) {
+      return rateLimitResponse(rl.retryAfter);
+    }
+
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
     const rawUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl.trim() : '';
@@ -43,9 +79,9 @@ export async function POST(
     }
 
     const targetUrl = rawUrl || project.source_url;
-    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+    if (!targetUrl || !isSafePublicUrl(targetUrl)) {
       return NextResponse.json(
-        { error: 'Please provide a valid http(s) website URL.' },
+        { error: 'Please provide a valid public http(s) website URL.' },
         { status: 400 }
       );
     }
@@ -54,6 +90,10 @@ export async function POST(
       headers: { 'User-Agent': 'YourBot-Crawler/1.0' },
       signal: AbortSignal.timeout(10000),
     });
+
+    if (!isSafePublicUrl(pageRes.url)) {
+      return NextResponse.json({ error: 'Unsafe redirect URL blocked.' }, { status: 400 });
+    }
 
     if (!pageRes.ok) {
       return NextResponse.json(

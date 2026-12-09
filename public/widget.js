@@ -204,17 +204,18 @@
       var text = input.value.trim();
       if (!text) return;
       input.value = '';
+      var historySnapshot = messages.slice(-6);
       messages.push({ role: 'user', content: text });
       renderMessages();
 
-      fetch(origin + '/api/chat/' + encodeURIComponent(botId), {
+      fetch(origin + '/api/relay/' + encodeURIComponent(botId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: messages.slice(-6) }),
+        body: JSON.stringify({ message: text, history: historySnapshot }),
       })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          var reply = data.reply || data.answer || data.message || 'Sorry, I could not process that.';
+          var reply = data.reply || data.error || 'Sorry, I could not process that.';
           messages.push({ role: 'assistant', content: reply });
           renderMessages();
         })

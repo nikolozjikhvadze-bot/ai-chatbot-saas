@@ -16,6 +16,8 @@ const policies = {
   publicChatIp: { limit: 60, window: "1 m" },
   publicChatVisitor: { limit: 12, window: "1 m" },
   publicChatBot: { limit: 300, window: "1 h" },
+  demoIp: { limit: 15, window: "1 m" },
+  leadIp: { limit: 5, window: "1 m" },
   relayClient: { limit: 20, window: "1 m" },
   relayIp: { limit: 60, window: "1 m" },
   relayBot: { limit: 500, window: "1 h" },
