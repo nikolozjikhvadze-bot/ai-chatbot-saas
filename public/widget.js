@@ -19,9 +19,12 @@
     title: 'AI Assistant',
     widget_color: '#7c3aed',
     welcome_message: 'Hi! How can I help you today?',
+    quick_replies: ['Pricing & Plans?', 'How fast is setup?', 'Book a demo / Contact'],
+    proactive_text: 'Got a question? Ask me anything 👋',
   };
 
   var isOpen = false;
+  var hasInteracted = false;
   var messages = [];
 
   fetch(origin + '/api/widget/' + encodeURIComponent(botId))
@@ -48,6 +51,45 @@
     root.style.right = '20px';
     root.style.zIndex = '2147483000';
     root.style.fontFamily = 'Inter, system-ui, -apple-system, sans-serif';
+
+    // Proactive Pop-up Bubble (#2)
+    var teaser = document.createElement('div');
+    teaser.style.display = 'none';
+    teaser.style.position = 'fixed';
+    teaser.style.bottom = '86px';
+    teaser.style.right = '20px';
+    teaser.style.maxWidth = '250px';
+    teaser.style.background = '#ffffff';
+    teaser.style.color = '#111827';
+    teaser.style.padding = '10px 30px 10px 14px';
+    teaser.style.borderRadius = '14px';
+    teaser.style.borderBottomRightRadius = '4px';
+    teaser.style.fontSize = '13px';
+    teaser.style.fontWeight = '500';
+    teaser.style.boxShadow = '0 12px 30px rgba(0,0,0,0.28)';
+    teaser.style.cursor = 'pointer';
+    teaser.textContent = config.proactive_text;
+
+    var teaserClose = document.createElement('button');
+    teaserClose.innerHTML = '&times;';
+    teaserClose.style.position = 'absolute';
+    teaserClose.style.top = '4px';
+    teaserClose.style.right = '8px';
+    teaserClose.style.background = 'transparent';
+    teaserClose.style.border = 'none';
+    teaserClose.style.color = '#6b7280';
+    teaserClose.style.fontSize = '16px';
+    teaserClose.style.cursor = 'pointer';
+    teaserClose.onclick = function (e) {
+      e.stopPropagation();
+      teaser.style.display = 'none';
+      hasInteracted = true;
+    };
+    teaser.appendChild(teaserClose);
+    teaser.onclick = function () {
+      teaser.style.display = 'none';
+      if (!isOpen) toggle();
+    };
 
     // Floating Launcher Button
     var btn = document.createElement('button');
@@ -78,7 +120,7 @@
     box.style.right = '20px';
     box.style.width = '360px';
     box.style.maxWidth = 'calc(100vw - 32px)';
-    box.style.height = '500px';
+    box.style.height = '510px';
     box.style.maxHeight = 'calc(100vh - 120px)';
     box.style.background = '#0f0f17';
     box.style.color = '#ffffff';
@@ -102,7 +144,7 @@
       '</div>';
 
     var closeBtn = document.createElement('button');
-    closeBtn.innerHTML = '×';
+    closeBtn.innerHTML = '&times;';
     closeBtn.style.background = 'transparent';
     closeBtn.style.border = 'none';
     closeBtn.style.color = '#ffffff';
@@ -119,6 +161,31 @@
     msgList.style.display = 'flex';
     msgList.style.flexDirection = 'column';
     msgList.style.gap = '10px';
+
+    // Quick Replies Bar (#1)
+    var quickBar = document.createElement('div');
+    quickBar.style.display = 'flex';
+    quickBar.style.flexWrap = 'wrap';
+    quickBar.style.gap = '6px';
+    quickBar.style.padding = '0 14px 10px 14px';
+
+    config.quick_replies.forEach(function (label) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.textContent = label;
+      chip.style.background = 'rgba(255,255,255,0.07)';
+      chip.style.color = '#e5e7eb';
+      chip.style.border = '1px solid rgba(255,255,255,0.14)';
+      chip.style.borderRadius = '9999px';
+      chip.style.padding = '5px 11px';
+      chip.style.fontSize = '11px';
+      chip.style.cursor = 'pointer';
+      chip.onclick = function () {
+        quickBar.style.display = 'none';
+        sendMessage(label);
+      };
+      quickBar.appendChild(chip);
+    });
 
     // Input Form
     var form = document.createElement('form');
@@ -157,7 +224,9 @@
 
     box.appendChild(header);
     box.appendChild(msgList);
+    box.appendChild(quickBar);
     box.appendChild(form);
+    root.appendChild(teaser);
     root.appendChild(box);
     root.appendChild(btn);
     document.body.appendChild(root);
@@ -193,17 +262,22 @@
 
     function toggle() {
       isOpen = !isOpen;
+      hasInteracted = true;
+      teaser.style.display = 'none';
       box.style.display = isOpen ? 'flex' : 'none';
     }
 
     btn.onclick = toggle;
     closeBtn.onclick = toggle;
 
-    form.onsubmit = function (e) {
-      e.preventDefault();
-      var text = input.value.trim();
-      if (!text) return;
-      input.value = '';
+    // 4.5 წამში ამოაგდებს Proactive Bubble-ს, თუ მომხმარებელმა ჩატი არ გახსნა
+    setTimeout(function () {
+      if (!isOpen && !hasInteracted) {
+        teaser.style.display = 'block';
+      }
+    }, 4500);
+
+    function sendMessage(text) {
       var historySnapshot = messages.slice(-6);
       messages.push({ role: 'user', content: text });
       renderMessages();
@@ -223,6 +297,15 @@
           messages.push({ role: 'assistant', content: 'Connection error. Please try again.' });
           renderMessages();
         });
+    }
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      quickBar.style.display = 'none';
+      sendMessage(text);
     };
   }
 
