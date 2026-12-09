@@ -53,10 +53,10 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" className="relative z-10 overflow-hidden bg-transparent pt-16 pb-12 text-white border-t border-white/5 sm:pt-24">
+    <section id="contact" className="relative z-10 overflow-hidden bg-transparent pt-16 pb-16 text-white border-t border-white/5 sm:pt-24">
       {/* Background Ambient Glows */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-0 h-[300px] sm:h-[400px] w-full max-w-[600px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[140px]" />
+        <div className="absolute left-1/2 top-0 h-[300px] sm:h-[400px] w-full max-w-[600px] -translate-x-1/2 rounded-full bg-violet-600/15 blur-[140px]" />
         <div className="absolute -bottom-20 left-1/4 h-[250px] w-[250px] sm:h-[300px] sm:w-[300px] rounded-full bg-fuchsia-500/10 blur-[120px]" />
       </div>
 
@@ -74,7 +74,7 @@ export default function ContactSection() {
             <span>{t('contactBadge')}</span>
           </div>
 
-          <h2 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
+          <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
             {t('contactTitle1')}{' '}
             <span className="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent">
               {t('contactTitleHighlight')}
@@ -102,15 +102,17 @@ export default function ContactSection() {
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: idx * 0.1 }}
-                    className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 backdrop-blur-md transition-all duration-300 hover:border-violet-500/40 hover:bg-white/[0.04]"
+                    className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/80 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-400/40 hover:bg-[#141122]/90 hover:shadow-[0_14px_35px_-12px_rgba(139,92,246,0.28)]"
                   >
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-60" />
+
                     <div className="flex items-center gap-3 sm:gap-4">
-                      <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0d0c14]/80 text-violet-400 transition-colors duration-300 group-hover:border-violet-500/30 group-hover:text-fuchsia-400">
+                      <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-violet-300 transition-colors duration-300 group-hover:border-violet-400/40 group-hover:text-fuchsia-300">
                         <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                       <div>
-                        <p className="text-[10px] sm:text-xs font-medium text-white/40">{item.title}</p>
-                        <p className="mt-0.5 text-xs sm:text-sm font-semibold text-white group-hover:text-violet-300 transition-colors">
+                        <p className="text-[10px] sm:text-xs font-medium text-white/45">{item.title}</p>
+                        <p className="mt-0.5 text-xs sm:text-sm font-semibold text-white group-hover:text-violet-200 transition-colors">
                           {item.value}
                         </p>
                       </div>
@@ -127,10 +129,14 @@ export default function ContactSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.3 }}
-              className="rounded-2xl border border-violet-500/20 bg-gradient-to-b from-violet-500/10 to-transparent p-5 backdrop-blur-md"
+              className="relative overflow-hidden rounded-2xl border border-violet-500/25 bg-gradient-to-b from-violet-500/15 via-[#0e0c18]/80 to-transparent p-5 backdrop-blur-xl"
             >
-              <h4 className="text-xs sm:text-sm font-semibold text-violet-300">{t('supportBoxTitle')}</h4>
-              <p className="mt-1 text-[11px] sm:text-xs leading-relaxed text-white/60">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <h4 className="text-xs sm:text-sm font-semibold text-violet-200">{t('supportBoxTitle')}</h4>
+              </div>
+              <p className="mt-1.5 text-[11px] sm:text-xs leading-relaxed text-white/60">
                 {t('supportBoxText')}
               </p>
             </motion.div>
@@ -142,43 +148,45 @@ export default function ContactSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8 backdrop-blur-xl lg:col-span-7"
+            className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0e0c18]/85 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] lg:col-span-7"
           >
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+
             <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
-                  <label className="block text-xs font-medium text-white/60">{t('formNameLabel')}</label>
+                  <label className="block text-xs font-medium text-white/65">{t('formNameLabel')}</label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder={t('formNamePlaceholder')}
-                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 sm:py-3 text-sm text-white placeholder-white/20 outline-none transition duration-200 focus:border-violet-500 focus:bg-white/[0.05]"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 sm:py-3 text-sm text-white placeholder-white/25 outline-none transition duration-200 focus:border-violet-500 focus:bg-white/[0.06]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/60">{t('formEmailLabel')}</label>
+                  <label className="block text-xs font-medium text-white/65">{t('formEmailLabel')}</label>
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="giorgi@company.ge"
-                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 sm:py-3 text-sm text-white placeholder-white/20 outline-none transition duration-200 focus:border-violet-500 focus:bg-white/[0.05]"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 sm:py-3 text-sm text-white placeholder-white/25 outline-none transition duration-200 focus:border-violet-500 focus:bg-white/[0.06]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/60">{t('formMessageLabel')}</label>
+                <label className="block text-xs font-medium text-white/65">{t('formMessageLabel')}</label>
                 <textarea
                   rows={4}
                   required
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   placeholder={t('formMessagePlaceholder')}
-                  className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 sm:py-3 text-sm text-white placeholder-white/20 outline-none transition duration-200 focus:border-violet-500 focus:bg-white/[0.05]"
+                  className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 sm:py-3 text-sm text-white placeholder-white/25 outline-none transition duration-200 focus:border-violet-500 focus:bg-white/[0.06]"
                 />
               </div>
 
@@ -198,9 +206,9 @@ export default function ContactSection() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 p-px font-medium text-white shadow-lg transition duration-300 hover:shadow-violet-500/25 disabled:opacity-50 cursor-pointer"
+                className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 p-px font-medium text-white shadow-lg shadow-violet-600/25 transition duration-300 hover:shadow-violet-500/40 disabled:opacity-50 cursor-pointer"
               >
-                <span className="flex w-full items-center justify-center gap-2 rounded-[11px] bg-[#0d0c14]/80 px-6 py-3 text-sm transition duration-300 group-hover:bg-transparent">
+                <span className="flex w-full items-center justify-center gap-2 rounded-[11px] bg-[#0d0c14]/75 px-6 py-3 text-sm font-semibold transition duration-300 group-hover:bg-transparent">
                   {loading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" /> {t('formSending')}
@@ -215,7 +223,7 @@ export default function ContactSection() {
               </button>
 
               {/* Security Assurance under form */}
-              <div className="flex items-center justify-center gap-2 pt-2 text-[11px] text-white/40">
+              <div className="flex items-center justify-center gap-2 pt-2 text-[11px] text-white/45">
                 <ShieldCheck className="h-3.5 w-3.5 text-violet-400" />
                 <span>{t('formPrivacyNote')}</span>
               </div>

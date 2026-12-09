@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTranslation } from '@/context/LanguageContext'; // თუ შენი LanguageContext სხვა ფაილშია, შეცვალე იმპორტის გზა
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronDown, Sparkles, MessageCircle } from 'lucide-react';
+import { useTranslation } from '@/context/LanguageContext';
 
 export default function FAQSection() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggleFAQ = (index: number) => {
@@ -20,72 +22,92 @@ export default function FAQSection() {
   ];
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-white" id="faq">
+    <section className="relative z-10 py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-white" id="faq">
+      {/* Ambient Glow */}
+      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[320px] w-[520px] rounded-full bg-violet-600/10 blur-[130px]" />
+
       {/* სათაურის ბლოკი */}
-      <div className="text-center mb-12 sm:mb-16">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs sm:text-sm text-purple-300 mb-4 backdrop-blur-md">
-          <span>✨ FAQ</span>
+      <div className="relative z-10 text-center mb-12 sm:mb-14">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 text-xs font-medium text-violet-300 mb-4 backdrop-blur-md">
+          <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
+          <span>FAQ</span>
         </div>
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent mb-3">
+        <h2 className="text-2xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-white via-white to-white/65 bg-clip-text text-transparent mb-3">
           {t('faqTitle')}
         </h2>
-        <p className="text-gray-400 text-sm sm:text-base max-w-xl mx-auto">
+        <p className="text-white/60 text-sm sm:text-base max-w-xl mx-auto">
           {t('faqSubtitle')}
         </p>
       </div>
 
       {/* აკორდეონის კითხვა-პასუხები */}
-      <div className="space-y-4">
+      <div className="relative z-10 space-y-3.5">
         {faqList.map((item, index) => {
           const isOpen = openIndex === index;
           return (
             <div
               key={index}
-              className={`rounded-2xl border transition-all duration-300 overflow-hidden backdrop-blur-md ${
+              className={`relative rounded-2xl border transition-all duration-300 overflow-hidden backdrop-blur-xl ${
                 isOpen
-                  ? 'bg-white/[0.08] border-purple-500/40 shadow-lg shadow-purple-500/5'
-                  : 'bg-white/[0.03] border-white/10 hover:border-white/20 hover:bg-white/[0.05]'
+                  ? 'bg-[#12101d]/90 border-violet-500/45 shadow-[0_14px_35px_-12px_rgba(139,92,246,0.3)]'
+                  : 'bg-[#0e0c18]/75 border-white/10 hover:border-violet-400/30 hover:bg-[#12101d]/85'
               }`}
             >
+              {/* Top hairline highlight */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-60" />
+
               <button
+                type="button"
                 onClick={() => toggleFAQ(index)}
                 className="w-full py-4 px-5 sm:py-5 sm:px-6 text-left flex justify-between items-center gap-4 group cursor-pointer focus:outline-none"
               >
-                <span className="text-base sm:text-lg font-semibold text-gray-100 group-hover:text-white transition-colors">
+                <span className="text-sm sm:text-base font-semibold text-white/90 group-hover:text-white transition-colors">
                   {item.q}
                 </span>
                 <div
-                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0 transition-transform duration-300 ${
-                    isOpen ? 'rotate-180 bg-purple-500/20 border-purple-400/40' : ''
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${
+                    isOpen
+                      ? 'rotate-180 bg-violet-500/20 border-violet-400/50 text-violet-300'
+                      : 'bg-white/[0.04] border-white/10 text-white/50 group-hover:text-white group-hover:border-white/25'
                   }`}
                 >
-                  <svg
-                    className={`w-4 h-4 transition-colors ${
-                      isOpen ? 'text-purple-300' : 'text-gray-400 group-hover:text-white'
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
+                  <ChevronDown className="w-4 h-4" />
                 </div>
               </button>
 
-              {/* პასუხის ბლოკი */}
-              {isOpen && (
-                <div className="px-5 pb-5 sm:px-6 sm:pb-6 text-gray-300 text-sm sm:text-base leading-relaxed border-t border-white/5 pt-4">
-                  {item.a}
-                </div>
-              )}
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="px-5 pb-5 sm:px-6 sm:pb-6 text-white/70 text-xs sm:text-sm leading-relaxed border-t border-white/10 pt-4">
+                      {item.a}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           );
         })}
+      </div>
+
+      {/* Bottom Helper Pill */}
+      <div className="relative z-10 mt-8 text-center">
+        <a
+          href="#contact"
+          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-white/65 hover:text-white hover:border-violet-400/35 transition"
+        >
+          <MessageCircle className="h-3.5 w-3.5 text-violet-400" />
+          <span>
+            {language === 'geo'
+              ? 'კიდევ გაქვს კითხვა? მოგვწერე აქ →'
+              : 'Still have questions? Get in touch →'}
+          </span>
+        </a>
       </div>
     </section>
   );
