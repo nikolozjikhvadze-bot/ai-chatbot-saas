@@ -31,10 +31,14 @@ export default function LiveDemoTester() {
   ]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length <= 1 && !sending) return;
+    const el = chatContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages, sending]);
 
   async function handleAnalyze(e?: React.FormEvent, customUrl?: string) {
@@ -215,7 +219,7 @@ export default function LiveDemoTester() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3">
               {messages.map((m, idx) => (
                 <div
                   key={idx}
@@ -242,7 +246,6 @@ export default function LiveDemoTester() {
                   </div>
                 </div>
               )}
-              <div ref={chatEndRef} />
             </div>
 
             {siteContext && messages.length <= 2 && (

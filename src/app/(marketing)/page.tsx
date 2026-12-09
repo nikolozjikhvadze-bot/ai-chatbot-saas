@@ -79,6 +79,7 @@ export default function LandingPage() {
   const navItems = [
     { name: t('navFeatures' as any), href: '#features' },
     { name: t('navHowItWorks' as any), href: '#how-it-works' },
+    { name: 'Tutorial', href: '#tutorial' },
     { name: 'Live Demo', href: '#live-demo' },
     { name: t('navPricing' as any), href: '#pricing' },
     { name: 'FAQ', href: '#faq' },
@@ -86,7 +87,7 @@ export default function LandingPage() {
   ];
 
   useEffect(() => {
-    const sectionIds = ['features', 'how-it-works', 'live-demo', 'pricing', 'faq', 'contact'];
+    const sectionIds = ['features', 'how-it-works', 'tutorial', 'live-demo', 'pricing', 'faq', 'contact'];
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -126,7 +127,7 @@ export default function LandingPage() {
 
           {/* DESKTOP NAV */}
           <div
-            className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1 lg:flex"
+            className="hidden items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.03] p-1 lg:flex"
             onMouseLeave={() => setHoveredIndex(null)}
           >
             {navItems.map((item, index) => {
@@ -136,7 +137,7 @@ export default function LandingPage() {
                   key={item.href}
                   href={item.href}
                   onMouseEnter={() => setHoveredIndex(index)}
-                  className={`relative px-3.5 py-1.5 text-xs font-medium transition-colors rounded-full ${
+                  className={`relative px-3 py-1.5 text-xs font-medium transition-colors rounded-full whitespace-nowrap ${
                     isActive ? 'text-white' : 'text-white/65 hover:text-white'
                   }`}
                 >
