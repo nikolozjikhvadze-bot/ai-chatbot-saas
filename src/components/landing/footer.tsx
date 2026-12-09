@@ -87,6 +87,11 @@ export default function Footer() {
                 </a>
               </li>
               <li>
+                <a href="/ai-chatbot-for-mobile-apps" className="transition hover:text-white">
+                  AI Chatbot for Mobile Apps
+                </a>
+              </li>
+              <li>
                 <a href="/#live-demo" className="transition hover:text-white">
                   Live Website Demo
                 </a>

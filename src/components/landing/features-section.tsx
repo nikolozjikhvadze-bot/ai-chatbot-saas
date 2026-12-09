@@ -1,9 +1,10 @@
 'use client';
 
 import { useRef } from 'react';
+import Link from 'next/link';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { useTranslation } from '@/context/LanguageContext';
-import { Hotel, ShoppingBag, ShieldCheck, Cpu, Zap, Lock } from 'lucide-react';
+import { Hotel, ShoppingBag, ShieldCheck, Cpu, Zap, Lock, Smartphone, ArrowUpRight } from 'lucide-react';
 
 export default function FeaturesSection() {
   const { t } = useTranslation();
@@ -107,7 +108,7 @@ export default function FeaturesSection() {
             </svg>
           </div>
 
-          {/* BENTO GRID CARDS (6 ბარათიანი ოპტიმიზებული ბადე) */}
+          {/* BENTO GRID CARDS (7 ბარათიანი ოპტიმიზებული ბადე) */}
           <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3 md:grid-rows-3">
             {/* 1. სასტუმროების სექტორი (Use Case 1) */}
             <BentoCard
@@ -117,6 +118,7 @@ export default function FeaturesSection() {
               description={t('featureHotelDesc')}
               glow="from-violet-500/20"
               badge={t('useCaseBadge1')}
+              href="/ai-chatbot-for-hotels"
             />
 
             {/* 2. E-Commerce სექტორი (Use Case 2) */}
@@ -126,6 +128,7 @@ export default function FeaturesSection() {
               description={t('featureEcomDesc')}
               glow="from-fuchsia-500/20"
               badge={t('useCaseBadge2')}
+              href="/ai-chatbot-for-ecommerce"
             />
 
             {/* 3. AI მოდელები */}
@@ -153,9 +156,19 @@ export default function FeaturesSection() {
               badge="GDPR Compliant"
             />
 
-            {/* 6. 24/7 მხარდაჭერა */}
+            {/* 6. Mobile Apps (WebView & REST API) */}
             <BentoCard
-              className="md:col-span-3"
+              className="md:col-span-2"
+              icon={<Smartphone className="h-5 w-5 text-pink-400" />}
+              title="In-App AI for Mobile Apps"
+              description="Plug 24/7 AI support directly into iOS, Android, or React Native apps via a single WebView URL or REST API — zero heavy SDKs."
+              glow="from-pink-500/20"
+              badge="WebView + REST API"
+              href="/ai-chatbot-for-mobile-apps"
+            />
+
+            {/* 7. 24/7 მხარდაჭერა */}
+            <BentoCard
               icon={<Lock className="h-5 w-5 text-blue-400" />}
               title={t('feature4Title')}
               description={t('feature4Desc')}
@@ -174,6 +187,7 @@ function BentoCard({
   glow,
   icon,
   badge,
+  href,
   className = '',
 }: {
   title: string;
@@ -181,11 +195,12 @@ function BentoCard({
   glow: string;
   icon?: React.ReactNode;
   badge?: string;
+  href?: string;
   className?: string;
 }) {
-  return (
+  const content = (
     <div
-      className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 backdrop-blur-md transition hover:border-white/20 flex flex-col justify-between ${className}`}
+      className={`group relative h-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 backdrop-blur-md transition hover:border-white/20 flex flex-col justify-between ${className}`}
     >
       <div
         className={`pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br ${glow} to-transparent opacity-0 blur-2xl transition group-hover:opacity-100`}
@@ -193,15 +208,30 @@ function BentoCard({
       <div>
         <div className="flex items-center justify-between mb-2">
           {icon && <div className="p-2 rounded-lg bg-white/5 border border-white/10 w-fit">{icon}</div>}
-          {badge && (
-            <span className="rounded-full bg-violet-500/10 border border-violet-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-violet-300">
-              {badge}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {badge && (
+              <span className="rounded-full bg-violet-500/10 border border-violet-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                {badge}
+              </span>
+            )}
+            {href && (
+              <ArrowUpRight className="h-3.5 w-3.5 text-white/40 transition group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            )}
+          </div>
         </div>
         <h3 className="text-sm font-semibold sm:text-base text-white">{title}</h3>
         <p className="mt-1 text-xs text-white/60 leading-relaxed">{description}</p>
       </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className={`block h-full ${className}`}>
+        {content}
+      </Link>
+    );
+  }
+
+  return content;
 }
