@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { MessageCircle, X, Send } from 'lucide-react';
+import { MessageCircle, X, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/context/LanguageContext';
 
 interface Message {
@@ -18,6 +18,8 @@ export default function ChatWidget() {
   const pathname = usePathname();
   const { t, language } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [showTeaser, setShowTeaser] = useState(false);
+  const [teaserDismissed, setTeaserDismissed] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,10 +29,13 @@ export default function ChatWidget() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const quickReplies =
+    language === 'geo'
+      ? ['ფასები და 7-დღიანი ტესტი?', 'რამდენ ხანში ეშვება?', 'მობილური აპის API?']
+      : ['Pricing & 7-Day Trial?', 'How fast is setup?', 'Mobile App API?'];
+
   useEffect(() => {
-    setMessages([
-      { role: 'assistant', content: t('chatbotWelcome') }
-    ]);
+    setMessages([{ role: 'assistant', content: t('chatbotWelcome') }]);
   }, [t]);
 
   useEffect(() => {
@@ -43,6 +48,15 @@ export default function ChatWidget() {
   }, []);
 
   useEffect(() => {
+    if (isOpen || teaserDismissed) {
+      setShowTeaser(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowTeaser(true), 4500);
+    return () => clearTimeout(timer);
+  }, [isOpen, teaserDismissed]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading, loadingStatus]);
 
@@ -50,12 +64,13 @@ export default function ChatWidget() {
     return null;
   }
 
-  const sendMessage = async (e?: React.FormEvent) => {
+  const sendMessage = async (e?: React.FormEvent, presetText?: string) => {
     if (e) e.preventDefault();
-    if (!input.trim() || loading) return;
+    const raw = presetText ?? input;
+    if (!raw.trim() || loading) return;
 
-    const userMsg = input.trim();
-    setInput('');
+    const userMsg = raw.trim();
+    if (!presetText) setInput('');
     setLoading(true);
     setLoadingStatus(t('chatLoadingReply'));
 
@@ -138,7 +153,6 @@ export default function ChatWidget() {
           return updated;
         });
       }
-
     } catch (error: any) {
       console.error('Chat error:', error);
       setMessages((prev) => [
@@ -151,66 +165,149 @@ export default function ChatWidget() {
     }
   };
 
+  const hasUserSpoken = messages.some((m) => m.role === 'user');
+
   return (
     <div className="fixed bottom-5 right-5 z-[9999]">
+      {/* Proactive Teaser Bubble */}
+      <AnimatePresence>
+        {!isOpen && showTeaser && (
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.92 }}
+            onClick={() => {
+              setShowTeaser(false);
+              setTeaserDismissed(true);
+              setIsOpen(true);
+            }}
+            className="absolute bottom-[70px] right-0 w-max max-w-[240px] cursor-pointer rounded-2xl rounded-br-sm border border-violet-500/30 bg-[#12101c]/95 px-3.5 py-2.5 pr-8 text-xs font-medium text-white shadow-[0_12px_35px_rgba(124,58,237,0.35)] backdrop-blur-xl"
+          >
+            <span>
+              {language === 'geo'
+                ? 'კითხვა გაქვს? მკითხე ✨'
+                : 'Got a question? Ask AI ✨'}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowTeaser(false);
+                setTeaserDismissed(true);
+              }}
+              aria-label="Close"
+              className="absolute right-2 top-2 text-white/50 hover:text-white transition"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Premium Floating Launcher Button */}
       {!isOpen && (
-        <motion.button
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          whileHover={{ scale: 1.1 }}
-          onClick={() => setIsOpen(true)}
-          className="w-14 h-14 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-[0_0_25px_rgba(139,92,246,0.6)] cursor-pointer"
-          title={t('chatbotToggle')}
-        >
-          <MessageCircle className="w-6 h-6 text-white" />
-        </motion.button>
+        <div className="relative">
+          <span className="pointer-events-none absolute inset-0 rounded-full bg-violet-500/40 animate-ping" />
+          <motion.button
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => {
+              setTeaserDismissed(true);
+              setIsOpen(true);
+            }}
+            className="relative w-14 h-14 rounded-full bg-gradient-to-tr from-violet-600 via-purple-600 to-fuchsia-600 text-white flex items-center justify-center shadow-[0_0_30px_rgba(139,92,246,0.75)] ring-1 ring-white/30 cursor-pointer"
+            title={t('chatbotToggle')}
+          >
+            <MessageCircle className="w-6 h-6 text-white" />
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400 text-[9px] font-bold text-black shadow">
+              <Sparkles className="h-2.5 w-2.5" />
+            </span>
+          </motion.button>
+        </div>
       )}
 
+      {/* Premium Chat Window */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="absolute bottom-0 right-0 w-[calc(100vw-2rem)] sm:w-[360px] h-[500px] max-h-[80dvh] rounded-3xl border border-white/10 bg-[#0d0c14]/95 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden"
+            className="absolute bottom-0 right-0 w-[calc(100vw-2rem)] sm:w-[375px] h-[520px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 backdrop-blur-2xl shadow-[0_25px_60px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden"
           >
+            {/* Ambient Header Glow */}
+            <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full bg-violet-600/20 blur-3xl" />
+
             {/* Header */}
-            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <h3 className="font-semibold text-sm text-white">{t('chatbotTitle')}</h3>
+            <div className="relative p-4 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-violet-600/15 via-fuchsia-600/10 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 text-white font-bold text-sm shadow-md shadow-violet-600/30 ring-1 ring-white/20">
+                  Y
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-sm text-white leading-tight">
+                    {t('chatbotTitle')}
+                  </h3>
+                  <p className="text-[11px] text-emerald-300/90 flex items-center gap-1 mt-0.5">
+                    <span>24/7 AI Assistant • Online</span>
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
-                className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white cursor-pointer transition"
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white cursor-pointer transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Messages */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+            <div className="relative flex-1 p-4 overflow-y-auto space-y-3 text-xs">
               {messages.map((msg, idx) => (
                 <div
                   key={idx}
                   className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] p-3 rounded-2xl leading-relaxed ${
+                    className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-violet-600 text-white rounded-br-none'
-                        : 'bg-white/5 border border-white/10 text-white/90 rounded-bl-none font-sans whitespace-pre-wrap'
+                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-br-sm shadow-md shadow-violet-600/20'
+                        : 'bg-white/[0.06] border border-white/10 text-white/90 rounded-bl-sm font-sans whitespace-pre-wrap'
                     }`}
                   >
                     {msg.content}
                   </div>
                 </div>
               ))}
+
+              {/* Quick-Reply Chips */}
+              {!hasUserSpoken && !loading && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {quickReplies.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => sendMessage(undefined, q)}
+                      className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/20 hover:border-violet-400/50 transition cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {loading && (
                 <div className="flex justify-start">
-                  <div className="bg-white/5 border border-white/10 text-white/60 p-3 rounded-2xl rounded-bl-none animate-pulse flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-ping" />
-                    {loadingStatus || t('chatLoadingReply')}
+                  <div className="bg-white/[0.06] border border-white/10 text-white/70 px-3.5 py-2.5 rounded-2xl rounded-bl-sm flex items-center gap-2">
+                    <span className="flex gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-bounce [animation-delay:0ms]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-bounce [animation-delay:150ms]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-bounce [animation-delay:300ms]" />
+                    </span>
+                    <span className="text-[11px]">{loadingStatus || t('chatLoadingReply')}</span>
                   </div>
                 </div>
               )}
@@ -218,19 +315,19 @@ export default function ChatWidget() {
             </div>
 
             {/* Footer with Form, Disclaimer & Branding */}
-            <div className="p-3 border-t border-white/10 bg-white/[0.02] flex flex-col gap-2">
-              <form onSubmit={sendMessage} className="flex gap-2">
+            <div className="p-3 border-t border-white/10 bg-black/30 flex flex-col gap-2">
+              <form onSubmit={(e) => sendMessage(e)} className="flex gap-2">
                 <input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={t('chatbotPlaceholder')}
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-violet-500 transition"
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
                 />
                 <button
                   type="submit"
                   disabled={loading || !input.trim()}
-                  className="px-4 py-2 rounded-xl bg-violet-600 text-white font-medium hover:bg-violet-500 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium hover:opacity-90 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center shadow-md shadow-violet-600/25"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -248,7 +345,7 @@ export default function ChatWidget() {
                 </Link>
               </p>
 
-              {/* 🚀 Powered by YourBot.site Branding */}
+              {/* Powered by YourBot.site Branding */}
               <div className="text-center pt-0.5 border-t border-white/5">
                 <a
                   href="https://yourbot.site"
