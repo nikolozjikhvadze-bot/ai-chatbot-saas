@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import ChatWidget from "@/components/chatWidget";
 import GlobalBackground from "@/components/landing/global-background";
 import ClarityTracker from "@/components/ClarityTracker";
+import StructuredData from "@/components/seo/StructuredData";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -17,40 +18,67 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || 'yourbot.site';
-const baseUrl = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`);
+const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || "yourbot.site";
+const baseUrl = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
 
 export const metadata: Metadata = {
   metadataBase: baseUrl,
   title: {
-    default: 'YourBot - Custom AI Chatbot Platform for Business',
-    template: '%s | YourBot',
+    default: "YourBot - Custom AI Chatbot Platform for Business",
+    template: "%s | YourBot",
   },
-  description: 'Automate customer support, capture leads, and boost sales 24/7 with intelligent AI chatbots tailored for your business.',
+  description:
+    "Automate customer support, capture leads, and boost sales 24/7 with intelligent AI chatbots tailored for your website and mobile apps.",
+  keywords: [
+    "AI chatbot",
+    "custom AI chatbot",
+    "website chatbot",
+    "mobile app AI chatbot",
+    "customer support automation",
+    "lead capture chatbot",
+    "AI assistant for business",
+    "YourBot",
+  ],
+  authors: [{ name: "YourBot", url: baseUrl }],
+  creator: "YourBot",
+  publisher: "YourBot",
   alternates: {
-    canonical: '/',
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
   openGraph: {
-    title: 'YourBot - Custom AI Chatbot Platform for Business',
-    description: 'Automate customer support, capture leads, and boost sales 24/7 with intelligent AI chatbots tailored for your business.',
+    title: "YourBot - Custom AI Chatbot Platform for Business",
+    description:
+      "Automate customer support, capture leads, and boost sales 24/7 with intelligent AI chatbots tailored for your website and mobile apps.",
     url: baseUrl,
-    siteName: 'YourBot',
+    siteName: "YourBot",
     images: [
       {
-        url: '/og-image.png',
+        url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: 'YourBot AI',
+        alt: "YourBot AI",
       },
     ],
-    locale: 'en_US',
-    type: 'website',
+    locale: "en_US",
+    type: "website",
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'YourBot - AI Chatbot Platform',
-    description: 'Automate your customer support and drive sales 24/7 with custom AI assistants.',
-    images: ['/og-image.png'],
+    card: "summary_large_image",
+    title: "YourBot - AI Chatbot Platform",
+    description:
+      "Automate your customer support and drive sales 24/7 with custom AI assistants.",
+    images: ["/og-image.png"],
   },
 };
 
@@ -164,6 +192,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             />
           </head>
           <body className="min-h-full flex flex-col bg-[#08070c] text-white relative">
+            <StructuredData />
             <ClarityTracker />
             <GlobalBackground />
             <div className="relative z-10 flex-1 flex flex-col">
