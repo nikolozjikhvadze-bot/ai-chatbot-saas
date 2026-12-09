@@ -1,13 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Globe, Send, Sparkles, Loader2, ArrowRight, Bot } from 'lucide-react';
+import { Globe, Send, Sparkles, Loader2, ArrowRight, Bot, CheckCircle2 } from 'lucide-react';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
 }
+
+const QUICK_PROMPTS = [
+  'What services or products do you offer?',
+  'What are your prices?',
+  'How can I contact support?',
+];
 
 export default function LiveDemoTester() {
   const [url, setUrl] = useState('');
@@ -19,11 +25,17 @@ export default function LiveDemoTester() {
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: 'assistant',
-      content: 'Paste your website URL on the left and test how YourBot answers your real customers in seconds.',
+      content:
+        'Paste your website URL on the left and test how YourBot answers your real customers in seconds.',
     },
   ]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, sending]);
 
   async function handleAnalyze(e?: React.FormEvent, customUrl?: string) {
     if (e) e.preventDefault();
@@ -61,9 +73,8 @@ export default function LiveDemoTester() {
     }
   }
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    const q = input.trim();
+  async function sendMessageText(text: string) {
+    const q = text.trim();
     if (!q || sending || !siteContext) return;
 
     const nextHistory = [...messages, { role: 'user' as const, content: q }];
@@ -98,21 +109,33 @@ export default function LiveDemoTester() {
     }
   }
 
+  async function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    await sendMessageText(input);
+  }
+
   return (
-    <section id="live-demo" className="relative py-20 px-4 sm:px-6">
-      <div className="mx-auto max-w-6xl rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-10 backdrop-blur-xl">
+    <section id="live-demo" className="relative py-24 px-4 sm:px-6 overflow-hidden">
+      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[360px] rounded-full bg-violet-600/10 blur-[140px]" />
+
+      <div className="relative mx-auto max-w-6xl rounded-3xl border border-white/10 bg-[#0b0a12]/90 p-6 sm:p-10 backdrop-blur-2xl shadow-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           {/* Left: URL Input */}
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/35 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300 mb-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/35 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-300 mb-5">
               <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
               <span>Instant Live Demo • No Sign-Up</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight mb-3">
-              Test YourBot on Your Own Website Right Now
+
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
+              Test YourBot on Your Own Website{' '}
+              <span className="bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
+                Right Now
+              </span>
             </h2>
+
             <p className="text-sm sm:text-base text-white/60 mb-6 leading-relaxed">
-              Enter any public website URL. In seconds, we'll spin up a temporary AI assistant trained on your page so you can chat with it before creating an account.
+              Enter any public website URL. In seconds, we spin up a temporary AI assistant trained on your page so you can chat with it before creating an account.
             </p>
 
             <form onSubmit={handleAnalyze} className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -123,28 +146,26 @@ export default function LiveDemoTester() {
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://yourbusiness.com"
-                  className="w-full rounded-xl border border-white/15 bg-black/40 pl-10 pr-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none transition"
                 />
               </div>
               <button
                 type="submit"
                 disabled={analyzing || !url.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 hover:opacity-95 disabled:opacity-50 transition"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 hover:opacity-95 disabled:opacity-50 transition cursor-pointer shrink-0"
               >
                 {analyzing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Scanning...
+                    <span>Scanning...</span>
                   </>
                 ) : (
-                  'Test Live Bot'
+                  <span>Test Live Bot</span>
                 )}
               </button>
             </form>
 
-            {error && (
-              <p className="text-xs text-red-400 mb-4">{error}</p>
-            )}
+            {error && <p className="text-xs text-red-400 mb-4">{error}</p>}
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-white/50 mb-6">
               <span>Try example:</span>
@@ -154,34 +175,42 @@ export default function LiveDemoTester() {
                   setUrl('https://yourbot.site');
                   handleAnalyze(undefined, 'https://yourbot.site');
                 }}
-                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-white/80 hover:bg-white/10 transition"
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-white/80 hover:bg-white/10 hover:text-white transition cursor-pointer"
               >
                 yourbot.site
               </button>
             </div>
 
-            {siteContext && (
-              <Link
-                href="/projects/new"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-violet-300 hover:text-violet-200 transition"
-              >
-                Save this bot & get your embed script (7-day free trial)
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            )}
+            {siteContext ? (
+              <div className="p-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>Trained & ready to deploy on your site</span>
+                </div>
+                <Link
+                  href="/projects/new"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 rounded-xl transition shrink-0"
+                >
+                  <span>Save Bot (7-day trial)</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            ) : null}
           </div>
 
           {/* Right: Live Interactive Chat Window */}
-          <div className="rounded-2xl border border-white/15 bg-[#0b0b12] shadow-2xl overflow-hidden flex flex-col h-[420px]">
-            <div className="flex items-center gap-3 px-4 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white">
-              <div className="h-8 w-8 rounded-lg bg-white/20 flex items-center justify-center">
-                <Bot className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{siteTitle}</div>
-                <div className="text-[11px] text-white/80 flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Live AI Demo
+          <div className="rounded-2xl border border-white/15 bg-[#07060b] shadow-2xl overflow-hidden flex flex-col h-[440px]">
+            <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-violet-600/90 to-fuchsia-600/90 text-white border-b border-white/10">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                  <Bot className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate">{siteTitle}</div>
+                  <div className="text-[11px] text-white/85 flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                    <span>{siteContext ? 'Trained on your URL' : 'Waiting for URL'}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -195,36 +224,61 @@ export default function LiveDemoTester() {
                   <div
                     className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed ${
                       m.role === 'user'
-                        ? 'bg-violet-600 text-white rounded-br-sm'
-                        : 'bg-white/[0.07] text-white/90 rounded-bl-sm'
+                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-br-sm shadow-md'
+                        : 'bg-white/[0.07] text-white/90 rounded-bl-sm border border-white/5'
                     }`}
                   >
                     {m.content}
                   </div>
                 </div>
               ))}
+
               {sending && (
                 <div className="flex justify-start">
-                  <div className="bg-white/[0.07] text-white/60 rounded-2xl px-3.5 py-2 text-xs">
-                    Thinking...
+                  <div className="bg-white/[0.07] border border-white/5 rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
                   </div>
                 </div>
               )}
+              <div ref={chatEndRef} />
             </div>
 
-            <form onSubmit={handleSend} className="p-3 border-t border-white/10 flex gap-2 bg-black/30">
+            {siteContext && messages.length <= 2 && (
+              <div className="px-3 pb-2 flex flex-wrap gap-1.5">
+                {QUICK_PROMPTS.map((qp) => (
+                  <button
+                    key={qp}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => sendMessageText(qp)}
+                    className="text-[11px] px-2.5 py-1 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 transition cursor-pointer"
+                  >
+                    {qp}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <form
+              onSubmit={handleSend}
+              className="p-3 border-t border-white/10 flex gap-2 bg-black/40"
+            >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={!siteContext || sending}
-                placeholder={siteContext ? 'Ask anything about this site...' : 'Enter a URL first...'}
-                className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-white/35 focus:outline-none disabled:opacity-50"
+                placeholder={
+                  siteContext ? 'Ask anything about this site...' : 'Enter a URL first...'
+                }
+                className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-violet-500 disabled:opacity-50 transition"
               />
               <button
                 type="submit"
                 disabled={!siteContext || sending || !input.trim()}
-                className="rounded-xl bg-violet-600 px-3.5 py-2 text-white hover:bg-violet-500 disabled:opacity-40 transition"
+                className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 py-2 text-white hover:opacity-90 disabled:opacity-40 transition cursor-pointer"
               >
                 <Send className="h-4 w-4" />
               </button>
