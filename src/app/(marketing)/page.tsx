@@ -15,6 +15,7 @@ import Footer from '@/components/landing/footer';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useTranslation } from '@/context/LanguageContext';
 import LiveDemoTester from '@/components/landing/live-demo-tester';
+import ROICalculator from '@/components/landing/roi-calculator';
 
 const ChatbotWidget = dynamic(() => import('@/components/chatWidget'), {
   ssr: false,
@@ -242,6 +243,7 @@ export default function LandingPage() {
       <FeaturesSection />
       <HowItWorksSection />
       <LiveDemoTester />
+      <ROICalculator />
       <PricingSection isPaid={isPaid} activePlan={activePlan} />
       <FAQSection />
       <ContactSection />
