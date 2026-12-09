@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useTranslation } from '@/context/LanguageContext';
+import { ArrowRight, Play, Check } from 'lucide-react';
 import Image from 'next/image';
 import heroGraphic from '../../public/yourbot-hero-graphic.png';
 
@@ -10,7 +11,7 @@ export default function HeroTunnel() {
   const router = useRouter();
   const { isSignedIn } = useUser();
   const { openSignUp } = useClerk();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const handleCreateBot = () => {
     if (isSignedIn) {
@@ -23,51 +24,83 @@ export default function HeroTunnel() {
   return (
     <section className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-transparent px-4 sm:px-6 md:px-12 lg:px-20 pt-28 pb-16">
       {/* ვინიეტები კონტრასტისთვის */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#08070c]/80 via-[#08070c]/40 to-transparent z-0" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#08070c]/85 via-[#08070c]/45 to-transparent z-0" />
 
       {/* მთავარი კონტეინერი - 2 კოლონა */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12">
+      <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
         
         {/* მარცხენა მხარე: ტექსტის სექცია */}
         <div className="flex flex-col justify-center w-full lg:w-1/2 max-w-xl">
-          <span className="mb-4 sm:mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-white/70 backdrop-blur-md">
+          <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-200 backdrop-blur-md shadow-[0_0_20px_rgba(139,92,246,0.15)]">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
             {t('heroBadge')}
           </span>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.2] tracking-tight text-white mb-6">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.15] tracking-tight text-white mb-6">
             {t('heroTitleLine1')}
             <br />
-            {t('heroTitleLine2')}
+            <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-white bg-clip-text text-transparent">
+              {t('heroTitleLine2')}
+            </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-white/60 mb-8 leading-relaxed">
+          <p className="text-sm sm:text-base text-white/65 mb-8 leading-relaxed">
             {t('heroDescription')}
           </p>
 
-          <div className="flex flex-col items-start gap-4 w-full max-w-md">
+          {/* Primary + Secondary CTA Buttons */}
+          <div className="flex flex-wrap items-center gap-3.5 w-full">
             <button
               onClick={handleCreateBot}
-              className="rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-purple-600 px-8 py-4 text-sm font-semibold text-white shadow-[0_0_50px_-8px_rgba(168,85,247,0.8)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_60px_-5px_rgba(168,85,247,0.9)] active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-purple-600 px-7 py-3.5 text-sm font-semibold text-white ring-1 ring-white/25 shadow-[0_0_45px_-8px_rgba(168,85,247,0.85)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_60px_-4px_rgba(168,85,247,0.95)] active:scale-95 cursor-pointer"
             >
-              {t('heroCtaButton')}
+              <span>{t('heroCtaButton')}</span>
+              <ArrowRight className="h-4 w-4" />
             </button>
 
-            <div className="inline-flex items-center gap-2 rounded-xl border border-violet-500/20 bg-violet-500/10 px-4 py-2.5 text-xs sm:text-sm text-violet-200 backdrop-blur-md text-left leading-relaxed w-full">
-              <span>{t('heroDemoNotice')}</span>
-            </div>
+            <a
+              href="#live-demo"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white/90 backdrop-blur-md transition hover:border-violet-400/40 hover:bg-white/[0.08]"
+            >
+              <Play className="h-3.5 w-3.5 text-violet-300 fill-violet-300" />
+              <span>{language === 'geo' ? 'ნახე Live Demo' : 'Try Live Demo'}</span>
+            </a>
+          </div>
+
+          {/* Trust Row */}
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/55">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              {language === 'geo' ? '2 წუთში ინტეგრაცია' : '2-min setup'}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              {language === 'geo' ? 'ვები და მობილური აპები' : 'Web & Mobile Apps'}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              {language === 'geo' ? '7-დღიანი უფასო ტესტი' : '7-day free trial'}
+            </span>
+          </div>
+
+          {/* Subtle Live Assistant Notice */}
+          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-violet-500/20 bg-violet-500/[0.07] px-4 py-2.5 text-xs text-violet-200/90 backdrop-blur-md w-fit">
+            <span>{t('heroDemoNotice')}</span>
           </div>
         </div>
 
-        {/* მარჯვენა მხარე: ოპტიმიზებული Next.js Image Component */}
-        <div className="w-full lg:w-1/2 flex justify-center lg:justify-end">
-          <div className="relative w-full max-w-2xl rounded-2xl p-1 bg-gradient-to-br from-violet-500/30 via-fuchsia-500/10 to-transparent shadow-[0_0_50px_-10px_rgba(139,92,246,0.3)]">
-            <Image 
-              src={heroGraphic} 
-              alt="YourBot AI Dashboard & Results Preview" 
-              className="w-full h-auto rounded-xl object-contain shadow-2xl border border-white/10"
-              priority
-            />
+        {/* მარჯვენა მხარე: პრემიუმ გრაფიკული ბარათი */}
+        <div className="relative w-full lg:w-1/2 flex justify-center lg:justify-end">
+          <div className="pointer-events-none absolute -inset-6 rounded-full bg-violet-600/20 blur-3xl opacity-70" />
+          <div className="relative w-full max-w-2xl rounded-2xl p-[1px] bg-gradient-to-br from-violet-400/40 via-fuchsia-500/20 to-white/5 shadow-[0_0_60px_-12px_rgba(139,92,246,0.45)] transition duration-500 hover:shadow-[0_0_75px_-8px_rgba(168,85,247,0.6)]">
+            <div className="rounded-2xl bg-[#0b0a12]/90 p-1.5 backdrop-blur-xl">
+              <Image
+                src={heroGraphic}
+                alt="YourBot AI Dashboard & Results Preview"
+                className="w-full h-auto rounded-xl object-contain shadow-2xl border border-white/10"
+                priority
+              />
+            </div>
           </div>
         </div>
 
