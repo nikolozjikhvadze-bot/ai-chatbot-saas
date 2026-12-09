@@ -54,9 +54,49 @@ export const metadata: Metadata = {
   },
 };
 
+const clerkAppearance = {
+  variables: {
+    colorPrimary: "#8b5cf6",
+    colorBackground: "#0c0b14",
+    colorInputBackground: "#141221",
+    colorInputText: "#ffffff",
+    colorText: "#ffffff",
+    colorTextSecondary: "#a1a1aa",
+    colorNeutral: "#ffffff",
+    borderRadius: "0.875rem",
+  },
+  elements: {
+    modalBackdrop: "backdrop-blur-md bg-black/70",
+    cardBox:
+      "border border-white/15 bg-[#0c0b14]/95 backdrop-blur-2xl shadow-[0_25px_70px_rgba(124,58,237,0.28)] rounded-3xl",
+    card: "bg-transparent shadow-none",
+    headerTitle: "text-white font-bold tracking-tight",
+    headerSubtitle: "text-white/60",
+    socialButtonsBlockButton:
+      "bg-white/[0.05] border border-white/15 text-white hover:bg-white/[0.1] hover:border-violet-400/40 transition rounded-xl",
+    socialButtonsBlockButtonText: "text-white font-medium",
+    dividerLine: "bg-white/10",
+    dividerText: "text-white/40",
+    formFieldLabel: "text-white/80 text-xs font-medium",
+    formFieldInput:
+      "bg-white/[0.05] border border-white/15 text-white placeholder-white/40 focus:border-violet-500 rounded-xl",
+    formButtonPrimary:
+      "bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:opacity-90 text-white font-semibold shadow-lg shadow-violet-600/30 rounded-xl border-0 transition",
+    footerActionText: "text-white/55",
+    footerActionLink: "text-violet-400 hover:text-violet-300 font-medium",
+    userButtonPopoverCard:
+      "border border-white/15 bg-[#0c0b14]/95 backdrop-blur-2xl shadow-2xl rounded-2xl",
+    userButtonPopoverActionButton:
+      "text-white/80 hover:text-white hover:bg-white/[0.06]",
+    userButtonPopoverActionButtonText: "text-white/85",
+    userPreviewMainIdentifier: "text-white font-semibold",
+    userPreviewSecondaryIdentifier: "text-white/55",
+  },
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider appearance={clerkAppearance}>
       <LanguageProvider>
         <html
           lang="en"
