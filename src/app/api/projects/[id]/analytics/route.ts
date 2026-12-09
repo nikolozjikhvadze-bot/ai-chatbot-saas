@@ -56,6 +56,7 @@ export async function GET(
       .filter(Boolean),
   ).size;
 
+  const totalConversations = (conversations || []).length;
   const msgs = userMessages || [];
   const totalQuestions = msgs.length;
 
@@ -63,6 +64,29 @@ export async function GET(
   const questionsLast7Days = msgs.filter(
     (m) => new Date(m.created_at).getTime() >= sevenDaysAgo,
   ).length;
+
+  // Build 7-day daily activity breakdown
+  const dayCounts = new Map<string, number>();
+  const dailyActivity: { date: string; label: string; count: number }[] = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    const isoDate = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("en-US", { weekday: "short" });
+    dayCounts.set(isoDate, 0);
+    dailyActivity.push({ date: isoDate, label, count: 0 });
+  }
+
+  for (const m of msgs) {
+    const isoDate = new Date(m.created_at).toISOString().slice(0, 10);
+    if (dayCounts.has(isoDate)) {
+      dayCounts.set(isoDate, (dayCounts.get(isoDate) || 0) + 1);
+    }
+  }
+
+  for (const day of dailyActivity) {
+    day.count = dayCounts.get(day.date) || 0;
+  }
 
   const freqMap = new Map<
     string,
@@ -94,10 +118,16 @@ export async function GET(
     created_at: m.created_at,
   }));
 
+  const avgQuestionsPerUser =
+    uniqueUsers > 0 ? Number((totalQuestions / uniqueUsers).toFixed(1)) : 0;
+
   return NextResponse.json({
     totalUsers: uniqueUsers,
+    totalConversations,
     totalQuestions,
     questionsLast7Days,
+    avgQuestionsPerUser,
+    dailyActivity,
     topQuestions,
     recentQuestions,
     mobileApiKey,

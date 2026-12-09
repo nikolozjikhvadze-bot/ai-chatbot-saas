@@ -1,15 +1,45 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import {
+  ArrowLeft,
+  Trash2,
+  Sparkles,
+  Globe,
+  Smartphone,
+  BarChart3,
+  MessageSquare,
+  Send,
+  Settings,
+  Code2,
+  Copy,
+  Check,
+  RefreshCw,
+  Download,
+  Bot,
+  X,
+  RotateCcw,
+  Terminal,
+  Flame,
+  Clock,
+  Users,
+  TrendingUp,
+  FileCode2,
+  Zap,
+} from 'lucide-react';
 import { useTranslation } from '@/context/LanguageContext';
 import TelegramLeadSettings from '@/components/TelegramLeadSettings';
 import BotSettingsTab from '@/components/BotSettingsTab';
 import ConversationTranscriptsTab from '@/components/ConversationTranscriptsTab';
 import RetrainKnowledgeCard from '@/components/RetrainKnowledgeCard';
 
-interface GeneratedFile { path: string; content: string; }
+interface GeneratedFile {
+  path: string;
+  content: string;
+}
+
 interface Project {
   id: string;
   title: string;
@@ -21,11 +51,19 @@ interface Project {
   welcome_message?: string;
   source_url?: string;
 }
-interface Message { role: 'user' | 'assistant'; content: string; }
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 interface AnalyticsData {
   totalUsers: number;
+  totalConversations?: number;
   totalQuestions: number;
   questionsLast7Days: number;
+  avgQuestionsPerUser?: number;
+  dailyActivity?: { date: string; label: string; count: number }[];
   topQuestions: { question: string; count: number; lastAskedAt: string }[];
   recentQuestions: { question: string; created_at: string }[];
   mobileApiKey?: string;
@@ -45,17 +83,26 @@ export default function ProjectDetailPage() {
   const [copiedMobileUrl, setCopiedMobileUrl] = useState(false);
   const [copiedMobileExample, setCopiedMobileExample] = useState(false);
   const [copiedMobileApi, setCopiedMobileApi] = useState(false);
-  const [activeTab, setActiveTab] = useState<'embed' | 'mobile' | 'analytics' | 'transcripts' | 'leads' | 'settings' | 'code'>('embed');
+  const [activeTab, setActiveTab] = useState<
+    'embed' | 'mobile' | 'analytics' | 'transcripts' | 'leads' | 'settings' | 'code'
+  >('embed');
 
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: t('projectInitialGreeting') || 'Hello! How can I help you with this project?' },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const getInitialGreeting = useCallback(
+    (proj?: Project | null) =>
+      proj?.welcome_message?.trim() ||
+      t('projectInitialGreeting') ||
+      'Hello! How can I help you today?',
+    [t],
+  );
 
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
@@ -82,13 +129,20 @@ export default function ProjectDetailPage() {
           return;
         }
         setProject(data.project);
+        setMessages([{ role: 'assistant', content: getInitialGreeting(data.project) }]);
         loadAnalytics();
       } catch {
         setError(t('projectFetchError') || 'Error fetching project.');
       }
     }
     load();
-  }, [id, t, loadAnalytics]);
+  }, [id, t, loadAnalytics, getInitialGreeting]);
+
+  useEffect(() => {
+    if (isChatOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isChatLoading, isChatOpen]);
 
   const handleCopyCode = (content: string, index: number) => {
     navigator.clipboard.writeText(content);
@@ -108,9 +162,31 @@ export default function ProjectDetailPage() {
     setTimeout(() => setCopiedEmbed(false), 2000);
   };
 
+  const handleExportAnalyticsCsv = () => {
+    if (!analytics?.recentQuestions?.length) return;
+    const rows = [
+      ['Question', 'Timestamp'],
+      ...analytics.recentQuestions.map((q) => [
+        `"${(q.question || '').replace(/"/g, '""')}"`,
+        `"${new Date(q.created_at).toISOString()}"`,
+      ]),
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(project?.title || 'yourbot').toLowerCase().replace(/\s+/g, '-')}-questions.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleDeleteProject = async () => {
     if (!project) return;
-    const confirmDelete = confirm(t('projectDeleteConfirm') || 'Are you sure you want to delete this project and its associated bot?');
+    const confirmDelete = confirm(
+      t('projectDeleteConfirm') ||
+        'Are you sure you want to delete this project and its associated bot?',
+    );
     if (!confirmDelete) return;
 
     setIsDeleting(true);
@@ -128,6 +204,10 @@ export default function ProjectDetailPage() {
       alert(t('serverConnectionError') || 'Server connection error.');
       setIsDeleting(false);
     }
+  };
+
+  const handleResetChat = () => {
+    setMessages([{ role: 'assistant', content: getInitialGreeting(project) }]);
   };
 
   const handleSend = async (e: React.FormEvent) => {
@@ -149,11 +229,17 @@ export default function ProjectDetailPage() {
       const data = await res.json();
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: data.reply || t('chatFallbackReply') || 'Sorry, failed to get a response.' },
+        {
+          role: 'assistant',
+          content: data.reply || t('chatFallbackReply') || 'Sorry, failed to get a response.',
+        },
       ]);
       loadAnalytics();
     } catch {
-      setMessages((prev) => [...prev, { role: 'assistant', content: t('chatConnectionError') || 'Server connection error.' }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: t('chatConnectionError') || 'Server connection error.' },
+      ]);
     } finally {
       setIsChatLoading(false);
     }
@@ -162,21 +248,25 @@ export default function ProjectDetailPage() {
   if (error) {
     return (
       <div className="min-h-screen w-full bg-[#07060a] text-red-400 p-8 flex items-center justify-center">
-        {error}
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-4 text-sm">
+          {error}
+        </div>
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="min-h-screen w-full bg-[#07060a] text-white/50 p-8 flex items-center justify-center">
-        <div className="animate-pulse flex items-center gap-2">
-          <span>⚡</span> {t('projectLoading') || 'Loading project...'}
+      <div className="min-h-screen w-full bg-[#07060a] text-white/60 p-8 flex items-center justify-center">
+        <div className="flex items-center gap-2.5 text-sm animate-pulse">
+          <Zap className="w-4 h-4 text-violet-400" />
+          <span>{t('projectLoading') || 'Loading project...'}</span>
         </div>
       </div>
     );
   }
 
+  const brandColor = project.widget_color || '#7c3aed';
   const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourbot.site';
   const embedScript = `<script src="${appUrl}/widget.js" data-bot-id="${project.bot_id}" async></script>`;
   const mobileEmbedUrl = `${appUrl}/embed/${project.bot_id}`;
@@ -191,7 +281,7 @@ export function YourBotFloatingChat() {
     <>
       <TouchableOpacity
         onPress={() => setOpen(true)}
-        style={{ position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: '#7c3aed', alignItems: 'center', justifyContent: 'center' }}
+        style={{ position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: '${brandColor}', alignItems: 'center', justifyContent: 'center' }}
       >
         <Text style={{ fontSize: 22 }}>💬</Text>
       </TouchableOpacity>
@@ -222,140 +312,163 @@ export function YourBotFloatingChat() {
   })
 });
 const { reply } = await res.json();`;
-  const terminalCommand = "rm -rf .next && npm run dev";
+  const terminalCommand = 'rm -rf .next && npm run dev';
+
+  const maxDailyCount = Math.max(
+    1,
+    ...(analytics?.dailyActivity?.map((d) => d.count) || [1]),
+  );
+
+  const tabs = [
+    { id: 'embed' as const, label: t('tabEmbedWidget') || 'Website Embed', icon: Globe },
+    { id: 'mobile' as const, label: 'Mobile App', icon: Smartphone },
+    { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
+    { id: 'transcripts' as const, label: 'Transcripts', icon: MessageSquare },
+    { id: 'leads' as const, label: 'Leads & Telegram', icon: Send },
+    { id: 'settings' as const, label: 'Edit Bot', icon: Settings },
+    { id: 'code' as const, label: t('tabDevCode') || 'Developer Code', icon: Code2 },
+  ];
 
   return (
     <div className="min-h-screen w-full bg-[#07060a] text-white p-4 md:p-10 relative overflow-x-hidden">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-violet-600/10 blur-[140px] rounded-full pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[340px] bg-violet-600/12 blur-[150px] rounded-full pointer-events-none" />
 
-      <div className="max-w-6xl mx-auto space-y-8 relative z-10">
+      <div className="max-w-6xl mx-auto space-y-8 relative z-10 pb-20">
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <Link
             href="/dashboard"
-            className="text-xs text-white/60 hover:text-white flex items-center gap-2 transition"
+            className="text-xs font-medium text-white/60 hover:text-white flex items-center gap-2 transition px-3 py-1.5 rounded-lg hover:bg-white/5"
           >
-            ← {t('backToDashboard') || 'Back to Dashboard'}
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{t('backToDashboard') || 'Back to Dashboard'}</span>
           </Link>
 
-          <button
-            onClick={handleDeleteProject}
-            disabled={isDeleting}
-            className="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-semibold flex items-center gap-2 transition disabled:opacity-50 cursor-pointer"
-          >
-            {isDeleting ? ('🗑️ ' + (t('projectDeleting') || 'Deleting...')) : ('🗑️ ' + (t('projectDelete') || 'Delete Project'))}
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsChatOpen(true)}
+              className="px-4 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Test Bot Live</span>
+            </button>
+
+            <button
+              onClick={handleDeleteProject}
+              disabled={isDeleting}
+              className="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-xs font-semibold flex items-center gap-2 transition disabled:opacity-50 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>
+                {isDeleting
+                  ? t('projectDeleting') || 'Deleting...'
+                  : t('projectDelete') || 'Delete Project'}
+              </span>
+            </button>
+          </div>
         </div>
 
-        {/* Project Title */}
-        <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent">
-            {project.title}
-          </h1>
+        {/* Project Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Bot Active
+            </div>
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-white/95 to-white/60 bg-clip-text text-transparent">
+              {project.title}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs">
+              <span className="text-white/40 block text-[10px] uppercase tracking-wider">
+                Visitors
+              </span>
+              <span className="font-bold text-white text-sm">
+                {analytics?.totalUsers ?? 0}
+              </span>
+            </div>
+            <div className="px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs">
+              <span className="text-white/40 block text-[10px] uppercase tracking-wider">
+                Questions
+              </span>
+              <span className="font-bold text-violet-300 text-sm">
+                {analytics?.totalQuestions ?? 0}
+              </span>
+            </div>
+            <div className="px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs flex items-center gap-2">
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-white/20"
+                style={{ backgroundColor: brandColor }}
+              />
+              <div>
+                <span className="text-white/40 block text-[10px] uppercase tracking-wider">
+                  Theme
+                </span>
+                <span className="font-mono text-white/80 text-[11px]">{brandColor}</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* AI Review Box */}
-        <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-gradient-to-b from-violet-950/20 to-violet-900/10 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center gap-2 text-violet-400 font-semibold text-base mb-4">
-            <span>✨</span>
+        <div className="p-6 md:p-7 rounded-3xl border border-violet-500/25 bg-gradient-to-b from-violet-950/25 to-[#0b0a12]/90 backdrop-blur-xl shadow-xl">
+          <div className="flex items-center gap-2.5 text-violet-300 font-semibold text-sm mb-3">
+            <Sparkles className="w-4 h-4 text-violet-400" />
             <h2>{t('aiReviewTitle') || 'AI Review & Analysis'}</h2>
           </div>
-          <p className="text-sm md:text-base text-white/80 leading-relaxed whitespace-pre-wrap font-sans">
+          <p className="text-sm text-white/75 leading-relaxed whitespace-pre-wrap font-sans">
             {project.ai_review}
           </p>
         </div>
 
-        {/* Tabs */}
-        <div className="flex flex-wrap border-b border-white/10 gap-6">
-          <button
-            onClick={() => setActiveTab('embed')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'embed'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            {t('tabEmbedWidget') || '🌐 Website Embed Widget'}
-          </button>
-          <button
-            onClick={() => setActiveTab('mobile')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'mobile'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            📱 Mobile App
-          </button>
-          <button
-            onClick={() => { setActiveTab('analytics'); loadAnalytics(); }}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'analytics'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            📊 Bot Analytics
-          </button>
-          <button
-            onClick={() => setActiveTab('transcripts')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'transcripts'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            💬 Transcripts
-          </button>
-          <button
-            onClick={() => setActiveTab('leads')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'leads'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            📩 Leads & Telegram
-          </button>
-          <button
-            onClick={() => setActiveTab('settings')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'settings'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            ⚙️ Edit Bot
-          </button>
-          <button
-            onClick={() => setActiveTab('code')}
-            className={`pb-3 text-xs sm:text-sm font-semibold transition border-b-2 -mb-[2px] flex items-center gap-2 shrink-0 cursor-pointer ${
-              activeTab === 'code'
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-white/40 hover:text-white/70'
-            }`}
-          >
-            {t('tabDevCode') || '💻 Developer Code'}
-          </button>
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-white/[0.03] border border-white/10">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  if (tab.id === 'analytics') loadAnalytics();
+                }}
+                className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
+                  isActive
+                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/20'
+                    : 'text-white/55 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Tab 1: Embed Widget */}
         {activeTab === 'embed' && (
-          <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-white">
-              {t('embedWidgetTitle') || 'Embed AI Assistant on Your Website'}
-            </h3>
-            <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-              {t('embedWidgetDesc') || "Copy this script and paste it into your website's main page (before the <body> tag) to make the bot appear automatically:"}
-            </p>
+          <div className="p-6 md:p-8 rounded-3xl border border-white/10 bg-[#0c0b13] space-y-5 shadow-2xl">
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-white">
+                {t('embedWidgetTitle') || 'Embed AI Assistant on Your Website'}
+              </h3>
+              <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
+                {t('embedWidgetDesc') ||
+                  "Copy this script and paste it into your website's main page (before the </body> tag) to make the bot appear automatically:"}
+              </p>
+            </div>
 
             <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
               <code className="select-all">{embedScript}</code>
               <button
                 onClick={() => handleCopyEmbed(embedScript)}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 flex items-center gap-1.5 cursor-pointer"
               >
-                {copiedEmbed ? '✓ Copied' : (t('embedCopyBtn') || 'Copy Script')}
+                {copiedEmbed ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedEmbed ? 'Copied' : t('embedCopyBtn') || 'Copy Script'}</span>
               </button>
             </div>
           </div>
@@ -364,9 +477,11 @@ const { reply } = await res.json();`;
         {/* Tab 2: Mobile App */}
         {activeTab === 'mobile' && (
           <div className="space-y-6">
-            <div className="p-6 md:p-8 rounded-3xl border border-violet-500/30 bg-[#0d0c14] space-y-5 shadow-2xl">
+            <div className="p-6 md:p-8 rounded-3xl border border-white/10 bg-[#0c0b13] space-y-5 shadow-2xl">
               <div>
-                <h3 className="text-lg font-bold text-white">Option 1: WebView URL (React Native, Flutter, iOS, Android)</h3>
+                <h3 className="text-lg font-bold text-white">
+                  Option 1: WebView URL (React Native, Flutter, iOS, Android)
+                </h3>
                 <p className="text-xs sm:text-sm text-white/60 leading-relaxed mt-1">
                   Open this URL inside any mobile app WebView component for an instant AI chat UI:
                 </p>
@@ -379,9 +494,10 @@ const { reply } = await res.json();`;
                     setCopiedMobileUrl(true);
                     setTimeout(() => setCopiedMobileUrl(false), 2000);
                   }}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 flex items-center gap-1.5 cursor-pointer"
                 >
-                  {copiedMobileUrl ? '✓ Copied' : 'Copy URL'}
+                  {copiedMobileUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedMobileUrl ? 'Copied' : 'Copy URL'}</span>
                 </button>
               </div>
 
@@ -396,9 +512,10 @@ const { reply } = await res.json();`;
                       setCopiedMobileExample(true);
                       setTimeout(() => setCopiedMobileExample(false), 2000);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    {copiedMobileExample ? '✓ Copied Example' : '📋 Copy Example'}
+                    {copiedMobileExample ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedMobileExample ? 'Copied Example' : 'Copy Example'}</span>
                   </button>
                 </div>
                 <pre className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
@@ -407,7 +524,7 @@ const { reply } = await res.json();`;
               </div>
             </div>
 
-            <div className="p-6 md:p-8 rounded-3xl border border-white/10 bg-[#0d0c14] space-y-4 shadow-2xl">
+            <div className="p-6 md:p-8 rounded-3xl border border-white/10 bg-[#0c0b13] space-y-4 shadow-2xl">
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
                   <h3 className="text-lg font-bold text-white">Option 2: Native Mobile REST API</h3>
@@ -421,9 +538,10 @@ const { reply } = await res.json();`;
                     setCopiedMobileApi(true);
                     setTimeout(() => setCopiedMobileApi(false), 2000);
                   }}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  {copiedMobileApi ? '✓ Copied Code' : '📋 Copy API Code'}
+                  {copiedMobileApi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedMobileApi ? 'Copied Code' : 'Copy API Code'}</span>
                 </button>
               </div>
 
@@ -437,37 +555,104 @@ const { reply } = await res.json();`;
         {/* Tab 3: Bot Analytics */}
         {activeTab === 'analytics' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white">Bot Performance & Visitor Questions</h3>
-              <button
-                onClick={loadAnalytics}
-                disabled={analyticsLoading}
-                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 hover:text-white transition cursor-pointer disabled:opacity-50"
-              >
-                {analyticsLoading ? 'Refreshing...' : '↻ Refresh'}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-lg font-bold text-white">Bot Performance & Visitor Insights</h3>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleExportAnalyticsCsv}
+                  disabled={!analytics?.recentQuestions?.length}
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  onClick={loadAnalytics}
+                  disabled={analyticsLoading}
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
+                  <span>{analyticsLoading ? 'Refreshing...' : 'Refresh'}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
-                <p className="text-xs text-white/50 mb-1">Unique Visitors (Users)</p>
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
+                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                  <span>Unique Visitors</span>
+                  <Users className="w-4 h-4 text-white/40" />
+                </div>
                 <p className="text-3xl font-extrabold text-white">{analytics?.totalUsers ?? 0}</p>
               </div>
-              <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
-                <p className="text-xs text-white/50 mb-1">Total Questions Asked</p>
-                <p className="text-3xl font-extrabold text-violet-400">{analytics?.totalQuestions ?? 0}</p>
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
+                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                  <span>Total Questions</span>
+                  <MessageSquare className="w-4 h-4 text-violet-400" />
+                </div>
+                <p className="text-3xl font-extrabold text-violet-400">
+                  {analytics?.totalQuestions ?? 0}
+                </p>
               </div>
-              <div className="p-5 rounded-2xl border border-white/10 bg-[#0d0c14]">
-                <p className="text-xs text-white/50 mb-1">Questions (Last 7 Days)</p>
-                <p className="text-3xl font-extrabold text-emerald-400">{analytics?.questionsLast7Days ?? 0}</p>
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
+                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                  <span>Last 7 Days</span>
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                </div>
+                <p className="text-3xl font-extrabold text-emerald-400">
+                  {analytics?.questionsLast7Days ?? 0}
+                </p>
+              </div>
+              <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
+                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                  <span>Avg. Questions / User</span>
+                  <BarChart3 className="w-4 h-4 text-fuchsia-400" />
+                </div>
+                <p className="text-3xl font-extrabold text-fuchsia-400">
+                  {analytics?.avgQuestionsPerUser ?? 0}
+                </p>
               </div>
             </div>
 
+            {/* 7-Day Activity Chart */}
+            {analytics?.dailyActivity && (
+              <div className="p-6 rounded-2xl border border-white/10 bg-[#0c0b13] space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-semibold text-white">7-Day Question Volume</h4>
+                  <span className="text-[11px] text-white/45">Daily visitor inquiries</span>
+                </div>
+                <div className="grid grid-cols-7 gap-3 items-end h-36 pt-4">
+                  {analytics.dailyActivity.map((day) => {
+                    const heightPct = Math.max(8, Math.round((day.count / maxDailyCount) * 100));
+                    return (
+                      <div key={day.date} className="flex flex-col items-center gap-2 h-full justify-end">
+                        <span className="text-[10px] font-mono text-white/50">{day.count}</span>
+                        <div className="w-full max-w-[38px] bg-white/[0.04] rounded-t-lg h-full flex items-end overflow-hidden border border-white/5">
+                          <div
+                            className="w-full rounded-t-lg bg-gradient-to-t from-violet-600 to-fuchsia-500 transition-all duration-500"
+                            style={{ height: `${day.count === 0 ? 4 : heightPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] text-white/55 font-medium">{day.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Top & Recent Questions */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="p-6 rounded-2xl border border-white/10 bg-[#0d0c14] space-y-4">
-                <h4 className="text-sm font-semibold text-white">🔥 Most Frequent Questions</h4>
+              <div className="p-6 rounded-2xl border border-white/10 bg-[#0c0b13] space-y-4">
+                <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-amber-400" />
+                  <span>Most Frequent Questions</span>
+                </h4>
                 {!analytics?.topQuestions?.length ? (
-                  <p className="text-xs text-white/40">No questions recorded yet. Test the chat widget in the bottom-right corner!</p>
+                  <p className="text-xs text-white/40">
+                    No questions recorded yet. Click "Test Bot Live" to send a test message.
+                  </p>
                 ) : (
                   <ul className="space-y-2.5">
                     {analytics.topQuestions.map((item, i) => (
@@ -485,8 +670,11 @@ const { reply } = await res.json();`;
                 )}
               </div>
 
-              <div className="p-6 rounded-2xl border border-white/10 bg-[#0d0c14] space-y-4">
-                <h4 className="text-sm font-semibold text-white">🕒 Recent Visitor Questions</h4>
+              <div className="p-6 rounded-2xl border border-white/10 bg-[#0c0b13] space-y-4">
+                <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-violet-400" />
+                  <span>Recent Visitor Questions</span>
+                </h4>
                 {!analytics?.recentQuestions?.length ? (
                   <p className="text-xs text-white/40">No recent conversations yet.</p>
                 ) : (
@@ -510,14 +698,10 @@ const { reply } = await res.json();`;
         )}
 
         {/* Tab 4: Transcripts */}
-        {activeTab === 'transcripts' && (
-          <ConversationTranscriptsTab projectId={project.id} />
-        )}
+        {activeTab === 'transcripts' && <ConversationTranscriptsTab projectId={project.id} />}
 
         {/* Tab 5: Leads & Telegram */}
-        {activeTab === 'leads' && (
-          <TelegramLeadSettings projectId={project.id} />
-        )}
+        {activeTab === 'leads' && <TelegramLeadSettings projectId={project.id} />}
 
         {/* Tab 6: Edit Bot & Retrain */}
         {activeTab === 'settings' && (
@@ -528,35 +712,46 @@ const { reply } = await res.json();`;
               initialSystemPrompt={project.system_prompt}
               initialWidgetColor={project.widget_color}
               initialWelcomeMessage={project.welcome_message}
-              onSaved={(updated) =>
-                setProject((prev) => (prev ? { ...prev, ...updated } : prev))
-              }
+              onSaved={(updated) => {
+                setProject((prev) => {
+                  const next = prev ? { ...prev, ...updated } : prev;
+                  if (updated.welcome_message && messages.length <= 1) {
+                    setMessages([{ role: 'assistant', content: updated.welcome_message }]);
+                  }
+                  return next;
+                });
+              }}
             />
-            <RetrainKnowledgeCard
-              projectId={project.id}
-              initialUrl={project.source_url || ''}
-            />
+            <RetrainKnowledgeCard projectId={project.id} initialUrl={project.source_url || ''} />
           </div>
         )}
 
         {/* Tab 7: Developer Code */}
         {activeTab === 'code' && (
-          <div className="space-y-6 animate-in fade-in duration-200">
+          <div className="space-y-6">
             <div className="grid grid-cols-1 gap-6">
               {project.generated_code?.map((file, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-white/10 bg-[#0d0c14] overflow-hidden shadow-2xl"
+                  className="rounded-2xl border border-white/10 bg-[#0c0b13] overflow-hidden shadow-2xl"
                 >
                   <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 bg-white/[0.03]">
                     <span className="text-xs font-mono text-violet-300 flex items-center gap-2">
-                      📄 {file.path}
+                      <FileCode2 className="w-3.5 h-3.5" />
+                      <span>{file.path}</span>
                     </span>
                     <button
                       onClick={() => handleCopyCode(file.content, idx)}
                       className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition flex items-center gap-1.5 cursor-pointer"
                     >
-                      {copiedIndex === idx ? ('✓ ' + (t('copied') || 'Copied')) : ('📋 ' + (t('copy') || 'Copy'))}
+                      {copiedIndex === idx ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {copiedIndex === idx ? t('copied') || 'Copied' : t('copy') || 'Copy'}
+                      </span>
                     </button>
                   </div>
 
@@ -572,18 +767,24 @@ const { reply } = await res.json();`;
             <div className="p-6 rounded-3xl border border-amber-500/30 bg-amber-500/[0.03] backdrop-blur-xl space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
-                  <span>🛠️</span>
+                  <Terminal className="w-4 h-4" />
                   <h3>{t('terminalBoxTitle') || 'If an error occurs after pasting the code:'}</h3>
                 </div>
                 <button
                   onClick={() => handleCopyTerminal(terminalCommand)}
-                  className="text-xs px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition border border-amber-500/20 cursor-pointer"
+                  className="text-xs px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition border border-amber-500/20 flex items-center gap-1.5 cursor-pointer"
                 >
-                  {copiedTerminal ? ('✓ ' + (t('copied') || 'Copied')) : ('📋 ' + (t('copyTerminal') || 'Copy Command'))}
+                  {copiedTerminal ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>
+                    {copiedTerminal
+                      ? t('copied') || 'Copied'
+                      : t('copyTerminal') || 'Copy Command'}
+                  </span>
                 </button>
               </div>
               <p className="text-xs text-white/60">
-                {t('terminalBoxDesc') || 'Open your project terminal, clean the temporary cache, and restart the server:'}
+                {t('terminalBoxDesc') ||
+                  'Open your project terminal, clean the temporary cache, and restart the server:'}
               </p>
               <div className="p-3.5 rounded-xl bg-black/70 border border-white/10 font-mono text-xs text-amber-300/90 flex items-center justify-between overflow-x-auto">
                 <code>{terminalCommand}</code>
@@ -593,20 +794,49 @@ const { reply } = await res.json();`;
         )}
       </div>
 
-      {/* Floating Chatbot Component */}
+      {/* Live Branded Floating Playground Chat */}
       <div className="fixed bottom-6 right-6 z-50">
         {isChatOpen && (
-          <div className="mb-4 w-[90vw] sm:w-[380px] h-[520px] rounded-3xl border border-white/15 bg-[#0d0c14]/95 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-gradient-to-r from-violet-600/20 to-fuchsia-600/20">
-              <span className="font-semibold text-sm text-white flex items-center gap-2">
-                <span>🤖</span> AI Assistant
-              </span>
-              <button
-                onClick={() => setIsChatOpen(false)}
-                className="text-white/70 hover:text-white text-xs p-1 cursor-pointer"
-              >
-                ✕
-              </button>
+          <div className="mb-4 w-[90vw] sm:w-[390px] h-[540px] rounded-3xl border border-white/15 bg-[#0c0b13]/95 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div
+              className="flex items-center justify-between px-5 py-4 border-b border-white/10"
+              style={{
+                background: `linear-gradient(135deg, ${brandColor}33, rgba(12,11,19,0.9))`,
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-md"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="font-semibold text-sm text-white block leading-tight">
+                    {project.title}
+                  </span>
+                  <span className="text-[10px] text-emerald-400 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    Live Preview
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={handleResetChat}
+                  title="Reset conversation"
+                  className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => setIsChatOpen(false)}
+                  className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 p-4 overflow-y-auto space-y-3">
@@ -618,22 +848,32 @@ const { reply } = await res.json();`;
                   <div
                     className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
                       m.role === 'user'
-                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-br-none'
-                        : 'bg-white/10 text-white/90 rounded-bl-none border border-white/5'
+                        ? 'text-white rounded-br-none shadow-md'
+                        : 'bg-white/[0.08] text-white/90 rounded-bl-none border border-white/10'
                     }`}
+                    style={m.role === 'user' ? { backgroundColor: brandColor } : undefined}
                   >
                     {m.content}
                   </div>
                 </div>
               ))}
+
               {isChatLoading && (
-                <div className="text-xs text-white/40 animate-pulse flex items-center gap-2">
-                  <span>⚡</span> {t('chatLoadingReply') || 'Typing response...'}
+                <div className="flex justify-start">
+                  <div className="px-4 py-3 rounded-2xl rounded-bl-none bg-white/[0.08] border border-white/10 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
+                  </div>
                 </div>
               )}
+              <div ref={chatEndRef} />
             </div>
 
-            <form onSubmit={handleSend} className="p-3.5 border-t border-white/10 bg-black/40 flex gap-2">
+            <form
+              onSubmit={handleSend}
+              className="p-3.5 border-t border-white/10 bg-black/40 flex gap-2"
+            >
               <input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
@@ -643,7 +883,8 @@ const { reply } = await res.json();`;
               <button
                 type="submit"
                 disabled={isChatLoading}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-medium hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl text-xs font-medium text-white hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
+                style={{ backgroundColor: brandColor }}
               >
                 {t('chatSendBtn') || 'Send'}
               </button>
@@ -653,9 +894,11 @@ const { reply } = await res.json();`;
 
         <button
           onClick={() => setIsChatOpen(!isChatOpen)}
-          className="w-14 h-14 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 shadow-[0_0_30px_rgba(139,92,246,0.6)] flex items-center justify-center text-xl text-white hover:scale-105 active:scale-95 transition cursor-pointer"
+          className="w-14 h-14 rounded-2xl text-white shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer border border-white/20"
+          style={{ backgroundColor: brandColor }}
+          aria-label="Toggle live bot preview"
         >
-          {isChatOpen ? '✕' : '💬'}
+          {isChatOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
         </button>
       </div>
     </div>
