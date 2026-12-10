@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import dynamic from 'next/dynamic';
 import { SignInButton, SignUpButton, UserButton, useUser } from '@clerk/nextjs';
 import { Menu, X, ArrowRight, LayoutDashboard } from 'lucide-react';
 import HeroTunnel from '@/components/landing/hero-tunnel';
@@ -19,10 +18,6 @@ import LiveDemoTester from '@/components/landing/live-demo-tester';
 import ROICalculator from '@/components/landing/roi-calculator';
 import IndustryPreviewSection from '@/components/landing/industry-preview-section';
 import ComparisonSection from '@/components/landing/comparison-section';
-
-const ChatbotWidget = dynamic(() => import('@/components/chatWidget'), {
-  ssr: false,
-});
 
 export default function LandingPage() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -114,8 +109,8 @@ export default function LandingPage() {
         <nav
           className={`pointer-events-auto mx-auto max-w-7xl flex items-center justify-between rounded-2xl transition-all duration-300 px-4 sm:px-6 py-3 ${
             scrolled
-              ? 'bg-[#09080f]/85 backdrop-blur-2xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.65)]'
-              : 'bg-[#08070c]/55 backdrop-blur-xl border border-white/[0.06]'
+              ? 'bg-[#09080f]/92 md:backdrop-blur-xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.65)]'
+              : 'bg-[#08070c]/85 md:backdrop-blur-md border border-white/[0.06]'
           }`}
         >
           <a
@@ -220,7 +215,7 @@ export default function LandingPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="pointer-events-auto mt-2 mx-auto max-w-7xl rounded-2xl bg-[#09080f]/95 backdrop-blur-2xl border border-white/10 p-5 lg:hidden shadow-2xl flex flex-col gap-1"
+              className="pointer-events-auto mt-2 mx-auto max-w-7xl rounded-2xl bg-[#09080f] border border-white/10 p-5 lg:hidden shadow-2xl flex flex-col gap-1"
             >
               {navItems.map((item) => (
                 <a
@@ -296,8 +291,6 @@ export default function LandingPage() {
       <FAQSection />
       <ContactSection />
       <Footer />
-
-      <ChatbotWidget />
     </main>
   );
 }

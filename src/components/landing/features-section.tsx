@@ -1,34 +1,39 @@
 'use client';
 
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { useTranslation } from '@/context/LanguageContext';
-import { Hotel, ShoppingBag, ShieldCheck, Cpu, Zap, Lock, Smartphone, ArrowUpRight } from 'lucide-react';
+import {
+  Hotel,
+  ShoppingBag,
+  ShieldCheck,
+  Cpu,
+  Zap,
+  Lock,
+  Smartphone,
+  ArrowUpRight,
+} from 'lucide-react';
 
 export default function FeaturesSection() {
   const { t } = useTranslation();
 
   return (
-    <section id="features" className="relative z-10 py-20 sm:py-28 px-4 sm:px-6 md:px-12 bg-transparent">
-      {/* Ambient Background Aura */}
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[720px] rounded-full bg-violet-600/10 blur-[140px]" />
+    <section
+      id="features"
+      className="relative z-10 py-20 sm:py-28 px-4 sm:px-6 md:px-12 bg-transparent"
+    >
+      {/* Ambient Background Aura (Desktop only to prevent iOS GPU lag) */}
+      <div className="pointer-events-none hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[720px] rounded-full bg-violet-600/10 blur-[140px]" />
 
       <div className="relative z-10 mx-auto max-w-5xl">
         {/* სათაური */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.5 }}
-          className="mb-10 md:mb-12 text-center"
-        >
+        <div className="mb-10 md:mb-12 text-center">
           <span className="mb-3 inline-block rounded-full border border-violet-500/25 bg-violet-500/10 px-3.5 py-1 text-[11px] font-medium uppercase tracking-wider text-violet-300">
             Capabilities
           </span>
           <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl bg-gradient-to-r from-white via-white to-white/65 bg-clip-text text-transparent">
             {t('featuresMainTitle')}
           </h2>
-        </motion.div>
+        </div>
 
         {/* BENTO GRID CARDS */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -120,13 +125,13 @@ function BentoCard({
   className?: string;
 }) {
   const cardBody = (
-    <div className="group relative h-full overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/85 p-5 sm:p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400/40 hover:bg-[#141122]/90 hover:shadow-[0_16px_40px_-12px_rgba(139,92,246,0.3)] flex flex-col justify-between">
+    <div className="group relative h-full overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18] md:bg-[#0e0c18]/85 p-5 sm:p-6 md:backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400/40 hover:bg-[#141122] hover:shadow-[0_16px_40px_-12px_rgba(139,92,246,0.3)] flex flex-col justify-between">
       {/* Top inner hairline highlight */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-60 group-hover:opacity-100 transition" />
 
-      {/* Corner ambient glow */}
+      {/* Corner ambient glow (Desktop only) */}
       <div
-        className={`pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-gradient-to-br ${glow} to-transparent opacity-0 blur-2xl transition duration-300 group-hover:opacity-100`}
+        className={`pointer-events-none hidden md:block absolute -right-10 -top-10 h-44 w-44 rounded-full bg-gradient-to-br ${glow} to-transparent opacity-0 blur-2xl transition duration-300 group-hover:opacity-100`}
       />
 
       <div className="relative z-10">

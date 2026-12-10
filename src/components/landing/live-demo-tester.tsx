@@ -119,10 +119,10 @@ export default function LiveDemoTester() {
   }
 
   return (
-    <section id="live-demo" className="relative py-24 px-4 sm:px-6 overflow-hidden">
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[360px] rounded-full bg-violet-600/10 blur-[140px]" />
+    <section id="live-demo" className="relative py-20 md:py-24 px-4 sm:px-6 overflow-hidden">
+      <div className="pointer-events-none hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[360px] rounded-full bg-violet-600/10 blur-[140px]" />
 
-      <div className="relative mx-auto max-w-6xl rounded-3xl border border-white/10 bg-[#0b0a12]/90 p-6 sm:p-10 backdrop-blur-2xl shadow-2xl">
+      <div className="relative mx-auto max-w-6xl rounded-3xl border border-white/10 bg-[#0b0a12] p-6 sm:p-10 shadow-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           {/* Left: URL Input */}
           <div>
@@ -203,7 +203,7 @@ export default function LiveDemoTester() {
           </div>
 
           {/* Right: Live Interactive Chat Window */}
-          <div className="rounded-2xl border border-white/15 bg-[#07060b] shadow-2xl overflow-hidden flex flex-col h-[440px]">
+          <div className="rounded-2xl border border-white/15 bg-[#07060b] shadow-2xl overflow-hidden flex flex-col h-[420px] sm:h-[440px]">
             <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-violet-600/90 to-fuchsia-600/90 text-white border-b border-white/10">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
