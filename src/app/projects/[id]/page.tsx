@@ -50,6 +50,7 @@ interface Project {
   widget_color?: string;
   welcome_message?: string;
   source_url?: string;
+  widget_icon?: string;
 }
 
 interface Message {
@@ -717,6 +718,7 @@ const { reply } = await res.json();`;
               initialSystemPrompt={project.system_prompt}
               initialWidgetColor={project.widget_color}
               initialWelcomeMessage={project.welcome_message}
+              initialWidgetIcon={project.widget_icon}
               onSaved={(updated) => {
                 setProject((prev) => {
                   const next = prev ? { ...prev, ...updated } : prev;

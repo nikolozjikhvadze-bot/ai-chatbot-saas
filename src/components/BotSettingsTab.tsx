@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Save, Check, Palette, MessageSquare, Sparkles, Send } from 'lucide-react';
+import { Save, Check, Palette, MessageSquare, Sparkles, Send, Upload } from 'lucide-react';
 
 interface BotSettingsTabProps {
   projectId: string;
@@ -9,22 +9,52 @@ interface BotSettingsTabProps {
   initialSystemPrompt?: string;
   initialWidgetColor?: string;
   initialWelcomeMessage?: string;
+  initialWidgetIcon?: string;
   onSaved?: (updated: {
     title: string;
     system_prompt: string;
     widget_color: string;
     welcome_message: string;
+    widget_icon: string;
   }) => void;
 }
 
 const PRESET_COLORS = [
-  '#7c3aed', // Violet
-  '#ec4899', // Pink
-  '#2563eb', // Blue
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#111827', // Dark
+  '#7c3aed',
+  '#ec4899',
+  '#2563eb',
+  '#10b981',
+  '#f59e0b',
+  '#111827',
 ];
+
+const PRESET_ICONS = ['💬', '🤖', '✨', '🎧', '⚡'];
+
+function resizeIconFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('Canvas error'));
+        const scale = Math.max(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => reject(new Error('Invalid image'));
+      img.src = reader.result as string;
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function BotSettingsTab({
   projectId,
@@ -32,6 +62,7 @@ export default function BotSettingsTab({
   initialSystemPrompt = '',
   initialWidgetColor = '#7c3aed',
   initialWelcomeMessage = 'Hi! How can I help you today?',
+  initialWidgetIcon = '💬',
   onSaved,
 }: BotSettingsTabProps) {
   const [title, setTitle] = useState(initialTitle);
@@ -40,9 +71,22 @@ export default function BotSettingsTab({
   const [welcomeMessage, setWelcomeMessage] = useState(
     initialWelcomeMessage || 'Hi! How can I help you today?'
   );
+  const [widgetIcon, setWidgetIcon] = useState(initialWidgetIcon || '💬');
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+
+  async function handleIconUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    try {
+      const resized = await resizeIconFile(file);
+      setWidgetIcon(resized);
+    } catch {
+      setError('Failed to process icon image.');
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,6 +103,7 @@ export default function BotSettingsTab({
           system_prompt: systemPrompt,
           widget_color: widgetColor,
           welcome_message: welcomeMessage,
+          widget_icon: widgetIcon,
         }),
       });
 
@@ -77,7 +122,7 @@ export default function BotSettingsTab({
     }
   }
 
-  const botInitial = (title || 'Y').trim().charAt(0).toUpperCase();
+  const isCustomImage = widgetIcon.startsWith('data:image/') || widgetIcon.startsWith('http');
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -126,6 +171,51 @@ export default function BotSettingsTab({
                 title="Custom hex color"
               />
               <span className="text-xs font-mono text-white/50">{widgetColor}</span>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-white/70 mb-2">
+              Floating Button Icon
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {PRESET_ICONS.map((icon) => (
+                <button
+                  key={icon}
+                  type="button"
+                  onClick={() => setWidgetIcon(icon)}
+                  className={`h-9 w-9 rounded-xl border text-base flex items-center justify-center cursor-pointer transition ${
+                    widgetIcon === icon
+                      ? 'border-violet-400 bg-violet-500/20 scale-105'
+                      : 'border-white/10 bg-white/5 hover:bg-white/10'
+                  }`}
+                >
+                  {icon}
+                </button>
+              ))}
+              <label
+                className={`h-9 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
+                  isCustomImage
+                    ? 'border-violet-400 bg-violet-500/20 text-white'
+                    : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                }`}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload Icon</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  onChange={handleIconUpload}
+                  className="hidden"
+                />
+              </label>
+              {isCustomImage && (
+                <img
+                  src={widgetIcon}
+                  alt="Custom bot icon"
+                  className="h-9 w-9 rounded-xl object-cover border border-white/20"
+                />
+              )}
             </div>
           </div>
 
@@ -191,7 +281,6 @@ export default function BotSettingsTab({
               Live Widget Preview
             </p>
             <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b0a12] shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
-              {/* Header */}
               <div
                 className="flex items-center justify-between px-4 py-3.5 border-b border-white/10"
                 style={{
@@ -200,13 +289,17 @@ export default function BotSettingsTab({
               >
                 <div className="flex items-center gap-2.5">
                   <div
-                    className="relative flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold text-white ring-1 ring-white/25"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white ring-1 ring-white/25 overflow-hidden"
                     style={{
                       backgroundColor: widgetColor,
                       boxShadow: `0 4px 14px ${widgetColor}55`,
                     }}
                   >
-                    {botInitial}
+                    {isCustomImage ? (
+                      <img src={widgetIcon} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span>{widgetIcon}</span>
+                    )}
                     <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
                   </div>
                   <div>
@@ -220,7 +313,6 @@ export default function BotSettingsTab({
                 </div>
               </div>
 
-              {/* Messages */}
               <div className="p-4 space-y-2.5 min-h-[170px]">
                 <div className="rounded-2xl rounded-bl-sm border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs text-white/90 max-w-[85%] leading-relaxed">
                   {welcomeMessage || 'Hi! How can I help you today?'}
@@ -246,7 +338,6 @@ export default function BotSettingsTab({
                 </div>
               </div>
 
-              {/* Input Bar */}
               <div className="border-t border-white/10 bg-black/35 px-3 py-2.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-white/40">
@@ -271,16 +362,17 @@ export default function BotSettingsTab({
 
           <div className="mt-4 flex justify-end">
             <div
-              className="relative flex h-12 w-12 items-center justify-center rounded-full text-white ring-1 ring-white/30"
+              className="relative flex h-12 w-12 items-center justify-center rounded-full text-white ring-1 ring-white/30 overflow-hidden text-xl"
               style={{
                 backgroundColor: widgetColor,
                 boxShadow: `0 0 24px ${widgetColor}99`,
               }}
             >
-              <MessageSquare className="h-5 w-5" />
-              <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400 text-black shadow">
-                <Sparkles className="h-2 w-2" />
-              </span>
+              {isCustomImage ? (
+                <img src={widgetIcon} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span>{widgetIcon}</span>
+              )}
             </div>
           </div>
         </div>

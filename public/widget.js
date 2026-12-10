@@ -30,6 +30,9 @@
     title: 'AI Assistant',
     widget_color: '#7c3aed',
     welcome_message: 'Hi! How can I help you today?',
+    widget_icon: '💬',
+    launcher_shape: 'circle',
+    widget_position: 'bottom-right',
     quick_replies: ['Pricing & Plans?', 'How fast is setup?', 'Book a demo / Contact'],
     proactive_text: 'Got a question? Ask AI',
   };
@@ -46,6 +49,9 @@
         if (data.title) config.title = data.title;
         if (data.widget_color) config.widget_color = data.widget_color;
         if (data.welcome_message) config.welcome_message = data.welcome_message;
+        if (data.widget_icon) config.widget_icon = data.widget_icon;
+        if (data.launcher_shape) config.launcher_shape = data.launcher_shape;
+        if (data.widget_position) config.widget_position = data.widget_position;
       }
       initWidget();
     })
@@ -61,9 +67,21 @@
     }
   }
 
+  function isImageIcon(val) {
+    return typeof val === 'string' && (val.indexOf('data:image/') === 0 || val.indexOf('http') === 0);
+  }
+
+  function renderIconHtml(val, sizePx) {
+    if (isImageIcon(val)) {
+      return '<img src="' + escapeHtml(val) + '" alt="" style="width:' + sizePx + 'px;height:' + sizePx + 'px;object-fit:cover;border-radius:9999px;display:block;" />';
+    }
+    return '<span style="font-size:' + Math.round(sizePx * 0.65) + 'px;line-height:1;">' + escapeHtml(val || '💬') + '</span>';
+  }
+
   function initWidget() {
     var accent = config.widget_color || '#7c3aed';
-    var initial = (config.title || 'Y').trim().charAt(0).toUpperCase();
+    var isLeft = config.widget_position === 'bottom-left';
+    var shape = config.launcher_shape || 'circle';
     messages = [{ role: 'assistant', content: config.welcome_message, time: formatTime(new Date()) }];
 
     var styleEl = document.createElement('style');
@@ -88,14 +106,16 @@
     root.id = 'yourbot-widget-root';
     root.style.position = 'fixed';
     root.style.bottom = '20px';
-    root.style.right = '20px';
+    if (isLeft) root.style.left = '20px';
+    else root.style.right = '20px';
     root.style.zIndex = '2147483000';
 
     // Proactive Teaser Pill
     var teaser = document.createElement('div');
     teaser.style.position = 'fixed';
     teaser.style.bottom = '90px';
-    teaser.style.right = '20px';
+    if (isLeft) teaser.style.left = '20px';
+    else teaser.style.right = '20px';
     teaser.style.maxWidth = '260px';
     teaser.style.background = 'rgba(14, 12, 22, 0.94)';
     teaser.style.backdropFilter = 'blur(16px)';
@@ -104,7 +124,8 @@
     teaser.style.border = '1px solid rgba(255,255,255,0.16)';
     teaser.style.padding = '10px 34px 10px 14px';
     teaser.style.borderRadius = '16px';
-    teaser.style.borderBottomRightRadius = '4px';
+    if (isLeft) teaser.style.borderBottomLeftRadius = '4px';
+    else teaser.style.borderBottomRightRadius = '4px';
     teaser.style.fontSize = '12.5px';
     teaser.style.fontWeight = '500';
     teaser.style.boxShadow = '0 16px 40px rgba(0,0,0,0.48), 0 0 24px ' + accent + '28';
@@ -129,7 +150,7 @@
     teaserText.textContent = config.proactive_text;
 
     var teaserClose = document.createElement('button');
-    teaserClose.innerHTML = '×';
+    teaserClose.innerHTML = '&times;';
     teaserClose.setAttribute('aria-label', 'Dismiss');
     teaserClose.style.position = 'absolute';
     teaserClose.style.top = '50%';
@@ -169,13 +190,12 @@
     // Ultra-Premium Launcher Button
     var launcherWrap = document.createElement('div');
     launcherWrap.style.position = 'relative';
-    launcherWrap.style.width = '58px';
-    launcherWrap.style.height = '58px';
+    launcherWrap.style.display = 'inline-block';
 
     var pingRing = document.createElement('span');
     pingRing.style.position = 'absolute';
     pingRing.style.inset = '0';
-    pingRing.style.borderRadius = '9999px';
+    pingRing.style.borderRadius = shape === 'rounded' ? '16px' : '9999px';
     pingRing.style.background = accent;
     pingRing.style.animation = 'ybPulse 2.4s cubic-bezier(0,0,0.2,1) infinite';
     pingRing.style.pointerEvents = 'none';
@@ -183,9 +203,10 @@
     var btn = document.createElement('button');
     btn.setAttribute('aria-label', 'Open AI Assistant');
     btn.style.position = 'relative';
-    btn.style.width = '58px';
-    btn.style.height = '58px';
-    btn.style.borderRadius = '9999px';
+    btn.style.height = shape === 'pill' ? '48px' : '58px';
+    btn.style.width = shape === 'pill' ? 'auto' : '58px';
+    btn.style.padding = shape === 'pill' ? '0 18px' : '0';
+    btn.style.borderRadius = shape === 'rounded' ? '16px' : '9999px';
     btn.style.border = '1px solid rgba(255,255,255,0.28)';
     btn.style.cursor = 'pointer';
     btn.style.background = 'linear-gradient(135deg, ' + accent + ', ' + accent + 'dd)';
@@ -194,16 +215,27 @@
     btn.style.display = 'flex';
     btn.style.alignItems = 'center';
     btn.style.justifyContent = 'center';
+    btn.style.gap = '8px';
+    btn.style.overflow = isImageIcon(config.widget_icon) && shape !== 'pill' ? 'hidden' : 'visible';
     btn.style.transition = 'transform 0.22s cubic-bezier(0.16,1,0.3,1), box-shadow 0.22s ease';
 
-    var chatSvg =
-      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+    var closedIconHtml = isImageIcon(config.widget_icon)
+      ? '<img src="' + escapeHtml(config.widget_icon) + '" alt="" style="width:' + (shape === 'pill' ? '26px;height:26px;' : '100%;height:100%;') + 'object-fit:cover;border-radius:9999px;display:block;" />'
+      : '<span style="font-size:' + (shape === 'pill' ? '18px' : '24px') + ';line-height:1;">' + escapeHtml(config.widget_icon || '💬') + '</span>';
+    if (shape === 'pill') {
+      closedIconHtml += '<span style="font-size:13px;font-weight:600;">Chat</span>';
+    }
+
     var closeSvg =
       '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 
     var btnIcon = document.createElement('span');
     btnIcon.style.display = 'flex';
-    btnIcon.innerHTML = chatSvg;
+    btnIcon.style.alignItems = 'center';
+    btnIcon.style.justifyContent = 'center';
+    btnIcon.style.width = isImageIcon(config.widget_icon) && shape !== 'pill' ? '100%' : 'auto';
+    btnIcon.style.height = isImageIcon(config.widget_icon) && shape !== 'pill' ? '100%' : 'auto';
+    btnIcon.innerHTML = closedIconHtml;
 
     var sparkleBadge = document.createElement('span');
     sparkleBadge.style.position = 'absolute';
@@ -234,7 +266,8 @@
     var box = document.createElement('div');
     box.style.position = 'fixed';
     box.style.bottom = '90px';
-    box.style.right = '20px';
+    if (isLeft) box.style.left = '20px';
+    else box.style.right = '20px';
     box.style.width = '385px';
     box.style.maxWidth = 'calc(100vw - 32px)';
     box.style.height = '545px';
@@ -254,7 +287,6 @@
     box.style.pointerEvents = 'none';
     box.style.transition = 'opacity .26s ease, transform .28s cubic-bezier(0.16,1,0.3,1)';
 
-    // Top Specular Hairline
     var hairline = document.createElement('div');
     hairline.style.position = 'absolute';
     hairline.style.top = '0';
@@ -264,7 +296,6 @@
     hairline.style.background = 'linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent)';
     hairline.style.pointerEvents = 'none';
 
-    // Header
     var header = document.createElement('div');
     header.style.position = 'relative';
     header.style.background = 'radial-gradient(circle at 18% 0%, ' + accent + '38, rgba(10,9,17,0.92) 72%)';
@@ -279,8 +310,8 @@
     headerLeft.style.alignItems = 'center';
     headerLeft.style.gap = '11px';
     headerLeft.innerHTML =
-      '<div style="position:relative;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,' + accent + ',' + accent + 'cc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;box-shadow:0 8px 20px ' + accent + '55,inset 0 1px 0 rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.22);">' +
-        escapeHtml(initial) +
+      '<div style="position:relative;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,' + accent + ',' + accent + 'cc);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 20px ' + accent + '55,inset 0 1px 0 rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.22);overflow:visible;">' +
+        renderIconHtml(config.widget_icon, 36) +
         '<span style="position:absolute;bottom:-2px;right:-2px;width:10px;height:10px;border-radius:9999px;background:#34d399;border:2px solid #0a0911;box-shadow:0 0 8px #34d399;"></span>' +
       '</div>' +
       '<div>' +
@@ -317,7 +348,6 @@
     header.appendChild(headerLeft);
     header.appendChild(headerActions);
 
-    // Messages Container
     var msgList = document.createElement('div');
     msgList.id = 'yourbot-msg-list';
     msgList.style.flex = '1';
@@ -327,7 +357,6 @@
     msgList.style.flexDirection = 'column';
     msgList.style.gap = '12px';
 
-    // Quick Replies Bar
     var quickBar = document.createElement('div');
     quickBar.style.display = 'flex';
     quickBar.style.flexWrap = 'wrap';
@@ -346,7 +375,6 @@
       quickBar.appendChild(chip);
     });
 
-    // Footer & Input Form
     var footerWrap = document.createElement('div');
     footerWrap.style.borderTop = '1px solid rgba(255,255,255,0.09)';
     footerWrap.style.background = 'rgba(0,0,0,0.42)';
@@ -482,7 +510,7 @@
       hideTeaser();
       pingRing.style.display = isOpen ? 'none' : 'block';
       sparkleBadge.style.display = isOpen ? 'none' : 'flex';
-      btnIcon.innerHTML = isOpen ? closeSvg : chatSvg;
+      btnIcon.innerHTML = isOpen ? closeSvg : closedIconHtml;
       if (isOpen) {
         box.style.opacity = '1';
         box.style.transform = 'translateY(0) scale(1)';

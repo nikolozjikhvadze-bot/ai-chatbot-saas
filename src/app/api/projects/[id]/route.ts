@@ -143,6 +143,12 @@ export async function PATCH(
     if (typeof body.welcome_message === "string") {
       updatePayload.welcome_message = body.welcome_message.trim().slice(0, 500);
     }
+    if (typeof body.widget_icon === "string" && body.widget_icon.trim()) {
+      const iconVal = body.widget_icon.trim();
+      if (iconVal.startsWith("data:image/") ? iconVal.length <= 200_000 : iconVal.length <= 32) {
+        updatePayload.widget_icon = iconVal;
+      }
+    }
 
     if (Object.keys(updatePayload).length === 0) {
       return NextResponse.json({ error: "No valid fields to update." }, { status: 400 });
@@ -167,7 +173,7 @@ export async function PATCH(
           .update({ system_prompt: body.system_prompt.trim() })
           .eq("id", existing.bot_id);
       } catch {
-        // non-fatal if bots schema differs
+        // non-fatal
       }
     }
 

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
-import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette } from 'lucide-react';
+import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette, Upload } from 'lucide-react';
 
 async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   const res = await fetch(url, options);
@@ -18,6 +18,32 @@ async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
     throw new Error(data.error || `მოთხოვნა ვერ შესრულდა (სტატუსი ${res.status}).`);
   }
   return data;
+}
+
+function resizeIconFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('Canvas error'));
+        const scale = Math.max(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => reject(new Error('Invalid image'));
+      img.src = reader.result as string;
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
 }
 
 const PRESET_COLORS = ['#7c3aed', '#2563eb', '#10b981', '#e11d48', '#f59e0b', '#111827'];
@@ -60,6 +86,17 @@ export default function NewProjectPage() {
     }
     verifyPaidStatus();
   }, [router]);
+
+  const handleCustomIconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const resized = await resizeIconFile(file);
+      setLauncherIcon(resized);
+    } catch {
+      setError('სურათის წაკითხვა ვერ მოხერხდა.');
+    }
+  };
 
   const appendCustomization = (formData: FormData) => {
     formData.append('botName', botName.trim() || title.trim() || 'AI Assistant');
@@ -128,6 +165,8 @@ export default function NewProjectPage() {
     }
   };
 
+  const isCustomImage = launcherIcon.startsWith('data:image/') || launcherIcon.startsWith('http');
+
   if (checkingAuth) {
     return (
       <div className="min-h-screen bg-[#07060a] text-white flex flex-col items-center justify-center">
@@ -139,7 +178,7 @@ export default function NewProjectPage() {
 
   return (
     <div className="min-h-screen w-full bg-[#07060a] text-white flex flex-col items-center justify-center p-4 md:p-8 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-violet-600/10 blur-[140px] rounded-full pointer-events-none" />
+      <div className="hidden md:block absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-violet-600/10 blur-[140px] rounded-full pointer-events-none" />
 
       <Link
         href="/dashboard"
@@ -148,7 +187,7 @@ export default function NewProjectPage() {
         ← {t('backToDashboard')}
       </Link>
 
-      <div className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-3xl p-6 md:p-10 backdrop-blur-xl relative z-10 shadow-2xl mt-10 md:mt-0">
+      <div className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-3xl p-6 md:p-10 md:backdrop-blur-xl relative z-10 shadow-2xl mt-10 md:mt-0">
         <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300 mx-auto mb-4">
           <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
           <span>AI Assistant Setup</span>
@@ -234,7 +273,7 @@ export default function NewProjectPage() {
             />
           </div>
 
-          {/* 🎨 UI & Launcher Button Customization + Live Mini Preview */}
+          {/* UI & Launcher Button Customization + Live Mini Preview */}
           <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-violet-300">
               <Palette className="h-4 w-4" />
@@ -317,7 +356,7 @@ export default function NewProjectPage() {
 
                 <div>
                   <label className="block text-[11px] text-white/60 mb-1.5">Floating Button Icon</label>
-                  <div className="flex gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {PRESET_ICONS.map((icon) => (
                       <button
                         key={icon}
@@ -332,6 +371,22 @@ export default function NewProjectPage() {
                         {icon}
                       </button>
                     ))}
+                    <label
+                      className={`h-8 px-2.5 rounded-lg border text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
+                        isCustomImage
+                          ? 'border-violet-400 bg-violet-500/20 text-white'
+                          : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                      }`}
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        onChange={handleCustomIconUpload}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
                 </div>
 
@@ -393,7 +448,14 @@ export default function NewProjectPage() {
                     style={{ backgroundColor: primaryColor }}
                     className="px-3.5 py-2.5 text-white font-semibold flex items-center justify-between"
                   >
-                    <span className="truncate">{launcherIcon} {botName || 'AI Assistant'}</span>
+                    <span className="truncate flex items-center gap-1.5">
+                      {isCustomImage ? (
+                        <img src={launcherIcon} alt="" className="w-4 h-4 rounded-full object-cover" />
+                      ) : (
+                        <span>{launcherIcon}</span>
+                      )}
+                      <span>{botName || 'AI Assistant'}</span>
+                    </span>
                     <span className="text-[10px] opacity-80">Online</span>
                   </div>
                   <div className="p-3 space-y-2">
@@ -419,7 +481,7 @@ export default function NewProjectPage() {
                 <div className={`flex ${position === 'bottom-left' ? 'justify-start' : 'justify-end'}`}>
                   <div
                     style={{ backgroundColor: primaryColor }}
-                    className={`text-white shadow-lg flex items-center justify-center gap-1.5 font-semibold text-xs ${
+                    className={`text-white shadow-lg flex items-center justify-center gap-1.5 font-semibold text-xs overflow-hidden ${
                       launcherShape === 'circle'
                         ? 'w-12 h-12 rounded-full text-xl'
                         : launcherShape === 'rounded'
@@ -427,7 +489,11 @@ export default function NewProjectPage() {
                         : 'px-4 h-11 rounded-full text-sm'
                     }`}
                   >
-                    <span>{launcherIcon}</span>
+                    {isCustomImage ? (
+                      <img src={launcherIcon} alt="" className="w-7 h-7 rounded-full object-cover" />
+                    ) : (
+                      <span>{launcherIcon}</span>
+                    )}
                     {launcherShape === 'pill' && <span>Chat</span>}
                   </div>
                 </div>
