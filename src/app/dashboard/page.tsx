@@ -91,14 +91,38 @@ export default function DashboardPage() {
           <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
 
           <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3">
-            {/* Left: Brand + Active Badge */}
+            {/* Left: Brand (Identical to Home) + Active Badge */}
             <div className="flex items-center gap-3 sm:gap-4">
               <Link href="/" className="flex items-center gap-2.5 group">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 font-bold text-white shadow-md shadow-violet-500/30 ring-1 ring-white/20 group-hover:scale-105 transition">
-                  Y
-                </div>
-                <span className="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent">
-                  YourBot
+                <svg
+                  className="h-8 w-8 shrink-0 group-hover:scale-105 transition"
+                  viewBox="0 0 40 40"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="yb-dash-grad" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stopColor="#8B5CF6" />
+                      <stop offset="1" stopColor="#D946EF" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="3" y="3" width="34" height="27" rx="10" fill="url(#yb-dash-grad)" />
+                  <path d="M9 30 L9 36.5 C9 37.3 9.9 37.8 10.6 37.3 L17.5 30 Z" fill="url(#yb-dash-grad)" />
+                  <path
+                    d="M13.5 10 L20 17.5 L26.5 10 M20 17.5 L20 24.5"
+                    stroke="#FFFFFF"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="20" cy="17.5" r="2.4" fill="#FFFFFF" />
+                  <circle cx="13.5" cy="10" r="1.5" fill="#FFFFFF" fillOpacity="0.85" />
+                  <circle cx="26.5" cy="10" r="1.5" fill="#FFFFFF" fillOpacity="0.85" />
+                </svg>
+                <span className="text-base sm:text-lg font-extrabold tracking-tight">
+                  <span className="text-white">Your</span>
+                  <span className="text-violet-400">Bot</span>
                 </span>
               </Link>
 
