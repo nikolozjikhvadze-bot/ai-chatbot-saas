@@ -802,153 +802,157 @@ const { reply } = await res.json();`;
         )}
       </div>
 
-      {/* Premium Live Branded Floating Playground Chat */}
+      {/* Smooth Premium Live Branded Floating Playground Chat */}
       <div className="fixed bottom-5 right-5 z-50">
-        {isChatOpen && (
-          <div className="relative mb-4 w-[calc(100vw-2rem)] sm:w-[385px] h-[540px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 md:backdrop-blur-2xl shadow-[0_25px_65px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden">
-            {/* Ambient Header Glow */}
-            <div
-              className="hidden md:block pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full blur-3xl opacity-30"
-              style={{ backgroundColor: brandColor }}
-            />
+        <div
+          className={`fixed bottom-[90px] right-5 w-[calc(100vw-2rem)] sm:w-[385px] h-[540px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 md:backdrop-blur-2xl shadow-[0_25px_65px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom-right ${
+            isChatOpen
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+              : 'opacity-0 translate-y-3.5 scale-95 pointer-events-none'
+          }`}
+        >
+          {/* Ambient Header Glow */}
+          <div
+            className="hidden md:block pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full blur-3xl opacity-30"
+            style={{ backgroundColor: brandColor }}
+          />
 
-            {/* Header */}
-            <div
-              className="relative px-4 py-3.5 border-b border-white/10 flex items-center justify-between"
-              style={{
-                background: `linear-gradient(135deg, ${brandColor}28, rgba(11,10,18,0.92))`,
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white font-bold text-base shadow-lg ring-1 ring-white/25 overflow-hidden"
-                  style={{
-                    backgroundColor: brandColor,
-                    boxShadow: `0 6px 18px ${brandColor}55`,
-                  }}
-                >
-                  {isCustomIcon ? (
-                    <img src={widgetIcon} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <span>{widgetIcon}</span>
-                  )}
-                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
-                </div>
-                <div>
-                  <span className="font-semibold text-sm text-white block leading-tight">
-                    {project.title}
-                  </span>
-                  <span className="text-[11px] text-emerald-300/90 flex items-center gap-1 mt-0.5">
-                    24/7 AI Assistant • Live Preview
-                  </span>
-                </div>
+          {/* Header */}
+          <div
+            className="relative px-4 py-3.5 border-b border-white/10 flex items-center justify-between"
+            style={{
+              background: `linear-gradient(135deg, ${brandColor}28, rgba(11,10,18,0.92))`,
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white font-bold text-base shadow-lg ring-1 ring-white/25"
+                style={{
+                  backgroundColor: brandColor,
+                  boxShadow: `0 6px 18px ${brandColor}55`,
+                }}
+              >
+                {isCustomIcon ? (
+                  <img src={widgetIcon} alt="" className="h-full w-full rounded-xl object-cover" />
+                ) : (
+                  <span>{widgetIcon}</span>
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
               </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={handleResetChat}
-                  title="Reset conversation"
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => setIsChatOpen(false)}
-                  aria-label="Close"
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Messages */}
-            <div className="relative flex-1 p-4 overflow-y-auto space-y-3 text-xs">
-              {messages.map((m, i) => (
-                <div
-                  key={i}
-                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed whitespace-pre-wrap ${
-                      m.role === 'user'
-                        ? 'text-white rounded-br-sm shadow-md'
-                        : 'bg-white/[0.06] border border-white/10 text-white/90 rounded-bl-sm'
-                    }`}
-                    style={
-                      m.role === 'user'
-                        ? {
-                            backgroundColor: brandColor,
-                            boxShadow: `0 6px 18px ${brandColor}35`,
-                          }
-                        : undefined
-                    }
-                  >
-                    {m.content}
-                  </div>
-                </div>
-              ))}
-
-              {/* Quick-Reply Chips */}
-              {!hasUserSpoken && !isChatLoading && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {quickReplies.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => handleSend(undefined, q)}
-                      className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[11px] font-medium text-white/80 hover:bg-white/10 hover:text-white transition cursor-pointer"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {isChatLoading && (
-                <div className="flex justify-start">
-                  <div className="bg-white/[0.06] border border-white/10 text-white/70 px-3.5 py-2.5 rounded-2xl rounded-bl-sm flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
-                  </div>
-                </div>
-              )}
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Footer */}
-            <div className="p-3 border-t border-white/10 bg-black/35 flex flex-col gap-2">
-              <form onSubmit={(e) => handleSend(e)} className="flex gap-2">
-                <input
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  placeholder={t('chatInputPlaceholder') || 'Type a message...'}
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
-                />
-                <button
-                  type="submit"
-                  disabled={isChatLoading || !inputMessage.trim()}
-                  className="px-4 py-2 rounded-xl text-white font-medium hover:opacity-90 transition disabled:opacity-40 cursor-pointer flex items-center justify-center shadow-md"
-                  style={{
-                    backgroundColor: brandColor,
-                    boxShadow: `0 4px 14px ${brandColor}45`,
-                  }}
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
-
-              <div className="text-center pt-0.5">
-                <span className="text-[10px] text-white/40">
-                  Powered by <span className="font-semibold text-violet-400">YourBot.site</span>
+              <div>
+                <span className="font-semibold text-sm text-white block leading-tight">
+                  {project.title}
+                </span>
+                <span className="text-[11px] text-emerald-300/90 flex items-center gap-1 mt-0.5">
+                  24/7 AI Assistant • Live Preview
                 </span>
               </div>
             </div>
-          </div>
-        )}
 
-        {/* Launcher Button */}
+            <div className="flex items-center gap-1">
+              <button
+                onClick={handleResetChat}
+                title="Reset conversation"
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => setIsChatOpen(false)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div className="relative flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+            {messages.map((m, i) => (
+              <div
+                key={i}
+                className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed whitespace-pre-wrap ${
+                    m.role === 'user'
+                      ? 'text-white rounded-br-sm shadow-md'
+                      : 'bg-white/[0.06] border border-white/10 text-white/90 rounded-bl-sm'
+                  }`}
+                  style={
+                    m.role === 'user'
+                      ? {
+                          backgroundColor: brandColor,
+                          boxShadow: `0 6px 18px ${brandColor}35`,
+                        }
+                      : undefined
+                  }
+                >
+                  {m.content}
+                </div>
+              </div>
+            ))}
+
+            {/* Quick-Reply Chips */}
+            {!hasUserSpoken && !isChatLoading && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {quickReplies.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => handleSend(undefined, q)}
+                    className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[11px] font-medium text-white/80 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isChatLoading && (
+              <div className="flex justify-start">
+                <div className="bg-white/[0.06] border border-white/10 text-white/70 px-3.5 py-2.5 rounded-2xl rounded-bl-sm flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
+                </div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Footer */}
+          <div className="p-3 border-t border-white/10 bg-black/35 flex flex-col gap-2">
+            <form onSubmit={(e) => handleSend(e)} className="flex gap-2">
+              <input
+                value={inputMessage}
+                onChange={(e) => setInputMessage(e.target.value)}
+                placeholder={t('chatInputPlaceholder') || 'Type a message...'}
+                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
+              />
+              <button
+                type="submit"
+                disabled={isChatLoading || !inputMessage.trim()}
+                className="px-4 py-2 rounded-xl text-white font-medium hover:opacity-90 transition disabled:opacity-40 cursor-pointer flex items-center justify-center shadow-md"
+                style={{
+                  backgroundColor: brandColor,
+                  boxShadow: `0 4px 14px ${brandColor}45`,
+                }}
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="text-center pt-0.5">
+              <span className="text-[10px] text-white/40">
+                Powered by <span className="font-semibold text-violet-400">YourBot.site</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Launcher Button (No overflow-hidden so badge sits cleanly on corner) */}
         <div className="relative flex justify-end">
           {!isChatOpen && (
             <span
@@ -958,7 +962,7 @@ const { reply } = await res.json();`;
           )}
           <button
             onClick={() => setIsChatOpen(!isChatOpen)}
-            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-1 ring-white/30 overflow-hidden text-2xl"
+            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-1 ring-white/30 text-2xl"
             style={{
               backgroundColor: brandColor,
               boxShadow: `0 0 28px ${brandColor}99`,
@@ -968,7 +972,7 @@ const { reply } = await res.json();`;
             {isChatOpen ? (
               <X className="w-5 h-5" />
             ) : isCustomIcon ? (
-              <img src={widgetIcon} alt="" className="h-full w-full object-cover" />
+              <img src={widgetIcon} alt="" className="h-full w-full rounded-full object-cover" />
             ) : (
               <span>{widgetIcon}</span>
             )}
