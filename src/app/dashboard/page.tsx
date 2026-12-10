@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
+import { UserButton } from '@clerk/nextjs';
 import { useTranslation } from '@/context/LanguageContext';
 import {
   Sparkles,
@@ -17,6 +18,8 @@ import {
   CheckCircle2,
   ArrowUpRight,
   Zap,
+  Menu,
+  X,
 } from 'lucide-react';
 import TrialSuccessModal from '@/components/TrialSuccessModal';
 
@@ -32,6 +35,15 @@ export default function DashboardPage() {
   const [isPaid, setIsPaid] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 16);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -56,60 +68,153 @@ export default function DashboardPage() {
     p.title.toLowerCase().includes(searchQuery.trim().toLowerCase())
   );
 
+  const cleanAddProjectLabel = t('dashAddProject').replace(/^\+\s*/, '');
+
   return (
     <div className="relative min-h-screen bg-[#07060a] text-white flex flex-col overflow-x-hidden">
-      {/* Ambient Background Glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+      {/* Ambient Background Glow (Desktop only for smooth mobile Safari) */}
+      <div className="hidden md:block pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[820px] rounded-full bg-violet-600/15 blur-[140px]" />
         <div className="absolute bottom-0 right-0 h-[300px] w-[420px] rounded-full bg-fuchsia-600/10 blur-[130px]" />
       </div>
 
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 px-4 sm:px-8 py-4 bg-[#08070c]/80 backdrop-blur-xl">
-        <div className="flex items-center gap-4 sm:gap-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 font-bold text-white shadow-md shadow-violet-500/25 ring-1 ring-white/20">
-              Y
+      {/* Floating Glassmorphic Navigation Bar (Matches Home) */}
+      <header className="fixed top-0 left-0 right-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 transition-all duration-300">
+        <div
+          className={`relative mx-auto max-w-6xl rounded-2xl border transition-all duration-300 ${
+            scrolled
+              ? 'border-white/15 bg-[#0c0a14]/90 md:backdrop-blur-2xl shadow-[0_14px_40px_rgba(0,0,0,0.6)]'
+              : 'border-white/10 bg-[#0c0a14]/75 md:backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.4)]'
+          }`}
+        >
+          {/* Subtle top violet hairline */}
+          <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
+
+          <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3">
+            {/* Left: Brand + Active Badge */}
+            <div className="flex items-center gap-3 sm:gap-4">
+              <Link href="/" className="flex items-center gap-2.5 group">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 font-bold text-white shadow-md shadow-violet-500/30 ring-1 ring-white/20 group-hover:scale-105 transition">
+                  Y
+                </div>
+                <span className="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent">
+                  YourBot
+                </span>
+              </Link>
+
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {t('dashboardLink')}
+              </span>
             </div>
-            <span className="text-lg font-bold bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent">
-              YourBot
-            </span>
-          </Link>
-          <span className="hidden sm:inline-flex rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300">
-            {t('dashboardLink')}
-          </span>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="hidden sm:inline-flex rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-white/70 hover:text-white hover:bg-white/[0.07] transition"
-          >
-            Home
-          </Link>
+            {/* Center: Nav Links (Desktop) */}
+            <nav className="hidden md:flex items-center gap-1 rounded-xl border border-white/5 bg-white/[0.03] p-1">
+              <Link
+                href="/"
+                className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition"
+              >
+                Home
+              </Link>
+              <Link
+                href="/#live-demo"
+                className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition"
+              >
+                Live Demo
+              </Link>
+              <Link
+                href="/ai-chatbot-for-mobile-apps"
+                className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition"
+              >
+                Mobile Apps
+              </Link>
+              <Link
+                href="/#pricing"
+                className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition"
+              >
+                Pricing
+              </Link>
+            </nav>
 
-          {isPaid ? (
-            <Link
-              href="/projects/new"
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/20 shadow-lg shadow-violet-500/25 hover:opacity-90 transition"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t('dashAddProject')}</span>
-            </Link>
-          ) : (
-            <Link
-              href="/#pricing"
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-rose-500/20 hover:opacity-90 transition"
-            >
-              <CreditCard className="h-4 w-4" />
-              <span>{t('dashPayOrTrialBtn')}</span>
-            </Link>
+            {/* Right: CTA + User Avatar + Mobile Toggle */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {isPaid ? (
+                <Link
+                  href="/projects/new"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/20 shadow-lg shadow-violet-500/25 hover:opacity-90 transition"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{cleanAddProjectLabel}</span>
+                </Link>
+              ) : (
+                <Link
+                  href="/#pricing"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-rose-500/20 hover:opacity-90 transition"
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  <span>{t('dashPayOrTrialBtn')}</span>
+                </Link>
+              )}
+
+              <div className="flex items-center">
+                <UserButton
+                  appearance={{
+                    elements: {
+                      avatarBox: 'h-8 w-8 ring-1 ring-white/20',
+                    },
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label="Toggle Menu"
+                className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/10 transition"
+              >
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Dropdown */}
+          {mobileMenuOpen && (
+            <div className="md:hidden border-t border-white/10 px-4 py-3 flex flex-col gap-1.5 bg-[#0c0a14]/95 rounded-b-2xl">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 text-xs font-medium text-white/75 hover:bg-white/5 hover:text-white transition"
+              >
+                Home
+              </Link>
+              <Link
+                href="/#live-demo"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 text-xs font-medium text-white/75 hover:bg-white/5 hover:text-white transition"
+              >
+                Live Demo
+              </Link>
+              <Link
+                href="/ai-chatbot-for-mobile-apps"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 text-xs font-medium text-white/75 hover:bg-white/5 hover:text-white transition"
+              >
+                Mobile Apps
+              </Link>
+              <Link
+                href="/#pricing"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 text-xs font-medium text-white/75 hover:bg-white/5 hover:text-white transition"
+              >
+                Pricing
+              </Link>
+            </div>
           )}
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 md:px-10 py-8 md:py-10">
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 md:px-10 pt-24 sm:pt-28 pb-12">
         {/* Title & Search Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
@@ -129,7 +234,7 @@ export default function DashboardPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search bots..."
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-4 py-2.5 text-xs text-white placeholder-white/40 focus:border-violet-500 focus:outline-none backdrop-blur-md transition"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-4 py-2.5 text-base sm:text-xs text-white placeholder-white/40 focus:border-violet-500 focus:outline-none md:backdrop-blur-md transition"
               />
             </div>
           )}
@@ -138,7 +243,7 @@ export default function DashboardPage() {
         {/* KPI Summary Strip */}
         {!loading && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/80 p-5 backdrop-blur-xl">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/90 md:bg-[#0e0c18]/80 p-5 md:backdrop-blur-xl">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
               <div className="flex items-center justify-between text-xs text-white/50">
                 <span>Active AI Bots</span>
@@ -149,7 +254,7 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/80 p-5 backdrop-blur-xl">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/90 md:bg-[#0e0c18]/80 p-5 md:backdrop-blur-xl">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
               <div className="flex items-center justify-between text-xs text-white/50">
                 <span>Plan Status</span>
@@ -177,7 +282,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/80 p-5 backdrop-blur-xl flex flex-col justify-between">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/90 md:bg-[#0e0c18]/80 p-5 md:backdrop-blur-xl flex flex-col justify-between">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
               <div className="flex items-center justify-between text-xs text-white/50">
                 <span>Quick Action</span>
@@ -196,7 +301,7 @@ export default function DashboardPage() {
 
         {/* Subscription Warning Banner */}
         {!loading && !isPaid && (
-          <div className="mb-8 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-rose-500/5 to-transparent p-6 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="mb-8 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-rose-500/5 to-transparent p-6 md:backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 text-center sm:text-left">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
                 <Lock className="h-6 w-6" />
@@ -225,7 +330,7 @@ export default function DashboardPage() {
             <p className="text-xs">{t('dashLoadingProjects')}</p>
           </div>
         ) : projects.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/15 bg-[#0e0c18]/60 p-12 text-center backdrop-blur-xl">
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/15 bg-[#0e0c18]/80 p-12 text-center md:backdrop-blur-xl">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-violet-600/20 to-fuchsia-600/20 border border-violet-500/30 text-violet-300 mb-4">
               <Folder className="h-8 w-8" />
             </div>
@@ -240,7 +345,7 @@ export default function DashboardPage() {
                 className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-xs font-semibold text-white shadow-lg shadow-violet-500/25 hover:opacity-90 transition"
               >
                 <Sparkles className="h-4 w-4" />
-                <span>{t('dashAddProject')}</span>
+                <span>{cleanAddProjectLabel}</span>
               </Link>
             ) : (
               <Link
@@ -258,12 +363,12 @@ export default function DashboardPage() {
               <Link
                 key={project.id}
                 href={`/projects/${project.id}`}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/80 p-5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400/40 hover:bg-[#141122]/90 hover:shadow-[0_16px_40px_-12px_rgba(139,92,246,0.3)]"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/90 md:bg-[#0e0c18]/80 p-5 md:backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400/40 hover:bg-[#141122]/90 hover:shadow-[0_16px_40px_-12px_rgba(139,92,246,0.3)]"
               >
                 {/* Top inner hairline */}
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-60 group-hover:opacity-100 transition" />
                 {/* Corner glow */}
-                <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gradient-to-br from-violet-500/20 to-transparent opacity-0 blur-2xl transition duration-300 group-hover:opacity-100" />
+                <div className="hidden md:block pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gradient-to-br from-violet-500/20 to-transparent opacity-0 blur-2xl transition duration-300 group-hover:opacity-100" />
 
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-4">
@@ -304,7 +409,7 @@ export default function DashboardPage() {
                   <Plus className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-semibold text-white/80 group-hover:text-white transition">
-                  {t('dashAddProject')}
+                  {cleanAddProjectLabel}
                 </span>
                 <span className="mt-1 text-[11px] text-white/40">
                   Launch in 2 minutes

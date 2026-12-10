@@ -60,7 +60,7 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading, loadingStatus]);
 
-  if (pathname?.startsWith('/embed')) {
+  if (pathname?.startsWith('/embed') || pathname?.startsWith('/projects')) {
     return null;
   }
 
@@ -181,7 +181,7 @@ export default function ChatWidget() {
               setTeaserDismissed(true);
               setIsOpen(true);
             }}
-            className="absolute bottom-[70px] right-0 w-max max-w-[240px] cursor-pointer rounded-2xl rounded-br-sm border border-violet-500/30 bg-[#12101c]/95 px-3.5 py-2.5 pr-8 text-xs font-medium text-white shadow-[0_12px_35px_rgba(124,58,237,0.35)] backdrop-blur-xl"
+            className="absolute bottom-[70px] right-0 w-max max-w-[240px] cursor-pointer rounded-2xl rounded-br-sm border border-violet-500/30 bg-[#12101c]/95 px-3.5 py-2.5 pr-8 text-xs font-medium text-white shadow-[0_12px_35px_rgba(124,58,237,0.35)] md:backdrop-blur-xl"
           >
             <span>
               {language === 'geo'
@@ -235,10 +235,10 @@ export default function ChatWidget() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="absolute bottom-0 right-0 w-[calc(100vw-2rem)] sm:w-[375px] h-[520px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 backdrop-blur-2xl shadow-[0_25px_60px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden"
+            className="absolute bottom-0 right-0 w-[calc(100vw-2rem)] sm:w-[375px] h-[520px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 md:backdrop-blur-2xl shadow-[0_25px_60px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden"
           >
             {/* Ambient Header Glow */}
-            <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full bg-violet-600/20 blur-3xl" />
+            <div className="hidden md:block pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full bg-violet-600/20 blur-3xl" />
 
             {/* Header */}
             <div className="relative p-4 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-violet-600/15 via-fuchsia-600/10 to-transparent">
