@@ -69,22 +69,17 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
 
   return (
     <section id="pricing" className="relative z-10 py-20 sm:py-28 px-4 sm:px-6 bg-transparent">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-1/2 h-[350px] sm:h-[500px] w-full max-w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/15 blur-[140px]" />
-        <div className="absolute bottom-10 right-10 h-[250px] w-[250px] sm:w-[400px] rounded-full bg-fuchsia-500/10 blur-[120px]" />
+      <div className="pointer-events-none hidden md:block absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-1/2 h-[500px] w-full max-w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/15 blur-[140px]" />
+        <div className="absolute bottom-10 right-10 h-[250px] w-[400px] rounded-full bg-fuchsia-500/10 blur-[120px]" />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-6xl">
         <div className="text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-2 rounded-full border border-violet-500/35 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-300 sm:px-4 sm:py-1.5"
-          >
+          <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/35 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-300 sm:px-4 sm:py-1.5">
             <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
             <span>{t('pricingBadge')}</span>
-          </motion.div>
+          </div>
 
           <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl bg-gradient-to-r from-white via-white to-white/65 bg-clip-text text-transparent">
             {t('pricingTitle')}
@@ -94,7 +89,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
           </p>
 
           {/* Sleek Pill Toggle */}
-          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-[#0e0c18]/90 px-4 py-1.5 backdrop-blur-md">
+          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-[#0e0c18] px-4 py-1.5">
             <span className={`text-xs sm:text-sm font-medium transition ${!isAnnual ? 'text-white' : 'text-white/40'}`}>
               {t('pricingMonthly')}
             </span>
@@ -127,18 +122,14 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
               isPaid && (normalizedActivePlan ? normalizedActivePlan === plan.id : plan.id === 'starter');
 
             return (
-              <motion.div
+              <div
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.45, delay: index * 0.08 }}
-                className={`group relative flex flex-col justify-between rounded-2xl border transition-all duration-300 hover:-translate-y-1 p-6 backdrop-blur-2xl ${
+                className={`group relative flex flex-col justify-between rounded-2xl border transition-all duration-300 hover:-translate-y-1 p-6 md:backdrop-blur-xl ${
                   isCurrentPlan
-                    ? 'border-emerald-500/60 bg-gradient-to-b from-emerald-500/[0.1] via-[#0e0c18]/90 to-[#0b0a12]/95 shadow-[0_20px_50px_-15px_rgba(16,185,129,0.28)]'
+                    ? 'border-emerald-500/60 bg-gradient-to-b from-[#0e1b18] via-[#0e0c18] to-[#0b0a12] shadow-[0_20px_50px_-15px_rgba(16,185,129,0.28)]'
                     : plan.popular
-                      ? 'border-violet-500/55 bg-gradient-to-b from-violet-500/[0.12] via-[#0e0c18]/90 to-[#0b0a12]/95 shadow-[0_22px_60px_-15px_rgba(139,92,246,0.38)]'
-                      : 'border-white/10 bg-[#0e0c18]/85 hover:border-violet-400/35 hover:bg-[#131020]/90'
+                      ? 'border-violet-500/55 bg-gradient-to-b from-[#1a122e] via-[#0e0c18] to-[#0b0a12] shadow-[0_22px_60px_-15px_rgba(139,92,246,0.38)]'
+                      : 'border-white/10 bg-[#0e0c18] hover:border-violet-400/35 hover:bg-[#131020]'
                 }`}
               >
                 {/* Inner wrapper so hairline never clips the floating badge */}
@@ -258,7 +249,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                     <span>{t('whopSecurePayment')}</span>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>

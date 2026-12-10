@@ -28,10 +28,9 @@ export default function HeroTunnel() {
 
       {/* მთავარი კონტეინერი - 2 კოლონა */}
       <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
-        
         {/* მარცხენა მხარე: ტექსტის სექცია */}
         <div className="flex flex-col justify-center w-full lg:w-1/2 max-w-xl">
-          <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-200 backdrop-blur-md shadow-[0_0_20px_rgba(139,92,246,0.15)]">
+          <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-violet-500/25 bg-[#120f1d] md:bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-200 md:backdrop-blur-md shadow-[0_0_20px_rgba(139,92,246,0.15)]">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
             {t('heroBadge')}
           </span>
@@ -60,7 +59,7 @@ export default function HeroTunnel() {
 
             <a
               href="#live-demo"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white/90 backdrop-blur-md transition hover:border-violet-400/40 hover:bg-white/[0.08]"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#110f1a] md:bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white/90 md:backdrop-blur-md transition hover:border-violet-400/40 hover:bg-white/[0.08]"
             >
               <Play className="h-3.5 w-3.5 text-violet-300 fill-violet-300" />
               <span>{language === 'geo' ? 'ნახე Live Demo' : 'Try Live Demo'}</span>
@@ -84,26 +83,26 @@ export default function HeroTunnel() {
           </div>
 
           {/* Subtle Live Assistant Notice */}
-          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-violet-500/20 bg-violet-500/[0.07] px-4 py-2.5 text-xs text-violet-200/90 backdrop-blur-md w-fit">
+          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-violet-500/20 bg-[#120f1e] md:bg-violet-500/[0.07] px-4 py-2.5 text-xs text-violet-200/90 md:backdrop-blur-md w-fit">
             <span>{t('heroDemoNotice')}</span>
           </div>
         </div>
 
         {/* მარჯვენა მხარე: პრემიუმ გრაფიკული ბარათი */}
         <div className="relative w-full lg:w-1/2 flex justify-center lg:justify-end">
-          <div className="pointer-events-none absolute -inset-6 rounded-full bg-violet-600/20 blur-3xl opacity-70" />
+          <div className="pointer-events-none hidden md:block absolute -inset-6 rounded-full bg-violet-600/20 blur-3xl opacity-70" />
           <div className="relative w-full max-w-2xl rounded-2xl p-[1px] bg-gradient-to-br from-violet-400/40 via-fuchsia-500/20 to-white/5 shadow-[0_0_60px_-12px_rgba(139,92,246,0.45)] transition duration-500 hover:shadow-[0_0_75px_-8px_rgba(168,85,247,0.6)]">
-            <div className="rounded-2xl bg-[#0b0a12]/90 p-1.5 backdrop-blur-xl">
+            <div className="rounded-2xl bg-[#0b0a12] p-1.5">
               <Image
                 src={heroGraphic}
                 alt="YourBot AI Dashboard & Results Preview"
+                sizes="(max-width: 1024px) 100vw, 672px"
                 className="w-full h-auto rounded-xl object-contain shadow-2xl border border-white/10"
                 priority
               />
             </div>
           </div>
         </div>
-
       </div>
     </section>
   );

@@ -20,68 +20,34 @@ export default function GlobalBackground() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouchOrMobile =
+      window.innerWidth < 768 ||
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0;
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
 
     let animationFrameId = 0;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
-    const isMobile = () => width < 768;
 
     const mouse = { x: -999, y: -999, radius: 150 };
 
-    const handleResize = () => {
-      if (!canvas) return;
-      const newW = window.innerWidth;
-      const newH = window.innerHeight;
-      // Ignore tiny iOS Safari address-bar height changes on mobile
-      if (Math.abs(newW - width) > 20 || Math.abs(newH - height) > 120) {
-        width = canvas.width = newW;
-        height = canvas.height = newH;
-      }
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (isMobile()) return;
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    };
-
-    const handleMouseLeave = () => {
-      mouse.x = -999;
-      mouse.y = -999;
-    };
-
-    window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    document.addEventListener('mouseleave', handleMouseLeave);
-
-    const nodeCount = width < 768 ? 24 : 65;
-    const maxDist = width < 768 ? 115 : 150;
-    const speedFactor = width < 768 ? 0.4 : 0.55;
+    const nodeCount = isTouchOrMobile ? 28 : 60;
+    const maxDist = isTouchOrMobile ? 120 : 145;
 
     const nodes: Node[] = Array.from({ length: nodeCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * speedFactor,
-      vy: (Math.random() - 0.5) * speedFactor,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
       r: Math.random() * 1.8 + 1.2,
       a: Math.random() * 0.55 + 0.35,
     }));
 
-    let lastTime = 0;
-
-    const render = (now: number) => {
-      animationFrameId = requestAnimationFrame(render);
-
-      if (document.hidden) return;
-
-      // Throttle to ~30fps on mobile to keep scrolling smooth
-      const minFrameMs = isMobile() ? 33 : 16;
-      if (now - lastTime < minFrameMs) return;
-      lastTime = now;
-
+    const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < nodes.length; i++) {
@@ -103,33 +69,73 @@ export default function GlobalBackground() {
         }
       }
 
-      const mobileNow = isMobile();
       for (const node of nodes) {
-        if (!prefersReducedMotion) {
-          node.x += node.vx;
-          node.y += node.vy;
-
-          if (node.x < 0 || node.x > width) node.vx *= -1;
-          if (node.y < 0 || node.y > height) node.vy *= -1;
-
-          if (!mobileNow) {
-            const mdx = node.x - mouse.x;
-            const mdy = node.y - mouse.y;
-            const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
-
-            if (mdist > 0 && mdist < mouse.radius) {
-              const force = (mouse.radius - mdist) / mouse.radius;
-              node.x += (mdx / mdist) * force * 3;
-              node.y += (mdy / mdist) * force * 3;
-            }
-          }
-        }
-
         ctx.fillStyle = `rgba(216, 180, 254, ${node.a})`;
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
         ctx.fill();
       }
+    };
+
+    // On mobile/Safari touch devices, draw once statically for 0% scroll lag
+    if (isTouchOrMobile || prefersReducedMotion) {
+      drawFrame();
+      const handleMobileResize = () => {
+        if (!canvas) return;
+        const newW = window.innerWidth;
+        if (Math.abs(newW - width) > 40) {
+          width = canvas.width = newW;
+          height = canvas.height = window.innerHeight;
+          drawFrame();
+        }
+      };
+      window.addEventListener('resize', handleMobileResize, { passive: true });
+      return () => window.removeEventListener('resize', handleMobileResize);
+    }
+
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+
+    const handleMouseLeave = () => {
+      mouse.x = -999;
+      mouse.y = -999;
+    };
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    document.addEventListener('mouseleave', handleMouseLeave);
+
+    let lastTime = 0;
+    const render = (now: number) => {
+      animationFrameId = requestAnimationFrame(render);
+      if (document.hidden || now - lastTime < 22) return;
+      lastTime = now;
+
+      for (const node of nodes) {
+        node.x += node.vx;
+        node.y += node.vy;
+        if (node.x < 0 || node.x > width) node.vx *= -1;
+        if (node.y < 0 || node.y > height) node.vy *= -1;
+
+        const mdx = node.x - mouse.x;
+        const mdy = node.y - mouse.y;
+        const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+        if (mdist > 0 && mdist < mouse.radius) {
+          const force = (mouse.radius - mdist) / mouse.radius;
+          node.x += (mdx / mdist) * force * 3;
+          node.y += (mdy / mdist) * force * 3;
+        }
+      }
+
+      drawFrame();
     };
 
     animationFrameId = requestAnimationFrame(render);
@@ -153,6 +159,8 @@ export default function GlobalBackground() {
         height: '100vh',
         pointerEvents: 'none',
         zIndex: 0,
+        transform: 'translate3d(0, 0, 0)',
+        willChange: 'transform',
       }}
     />
   );
