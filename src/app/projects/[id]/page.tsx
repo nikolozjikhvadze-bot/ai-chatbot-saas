@@ -49,8 +49,8 @@ interface Project {
   system_prompt?: string;
   widget_color?: string;
   welcome_message?: string;
-  source_url?: string;
   widget_icon?: string;
+  source_url?: string;
 }
 
 interface Message {
@@ -271,6 +271,8 @@ export default function ProjectDetailPage() {
   }
 
   const brandColor = project.widget_color || '#7c3aed';
+  const widgetIcon = project.widget_icon || '💬';
+  const isCustomIcon = widgetIcon.startsWith('data:image/') || widgetIcon.startsWith('http');
   const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourbot.site';
   const embedScript = `<script src="${appUrl}/widget.js" data-bot-id="${project.bot_id}" async></script>`;
   const mobileEmbedUrl = `${appUrl}/embed/${project.bot_id}`;
@@ -334,7 +336,6 @@ const { reply } = await res.json();`;
   ];
 
   const hasUserSpoken = messages.some((m) => m.role === 'user');
-  const botInitial = (project.title || 'Y').trim().charAt(0).toUpperCase();
 
   return (
     <div className="min-h-screen w-full bg-[#07060a] text-white p-4 md:p-10 relative overflow-x-hidden">
@@ -820,13 +821,17 @@ const { reply } = await res.json();`;
             >
               <div className="flex items-center gap-3">
                 <div
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white font-bold text-sm shadow-lg ring-1 ring-white/25"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white font-bold text-base shadow-lg ring-1 ring-white/25 overflow-hidden"
                   style={{
                     backgroundColor: brandColor,
                     boxShadow: `0 6px 18px ${brandColor}55`,
                   }}
                 >
-                  {botInitial}
+                  {isCustomIcon ? (
+                    <img src={widgetIcon} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span>{widgetIcon}</span>
+                  )}
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
                 </div>
                 <div>
@@ -953,14 +958,20 @@ const { reply } = await res.json();`;
           )}
           <button
             onClick={() => setIsChatOpen(!isChatOpen)}
-            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-1 ring-white/30"
+            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-1 ring-white/30 overflow-hidden text-2xl"
             style={{
               backgroundColor: brandColor,
               boxShadow: `0 0 28px ${brandColor}99`,
             }}
             aria-label="Toggle live bot preview"
           >
-            {isChatOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-6 h-6" />}
+            {isChatOpen ? (
+              <X className="w-5 h-5" />
+            ) : isCustomIcon ? (
+              <img src={widgetIcon} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span>{widgetIcon}</span>
+            )}
             {!isChatOpen && (
               <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400 text-black shadow">
                 <Sparkles className="h-2.5 w-2.5" />
