@@ -22,13 +22,16 @@ export default function FAQSection() {
   ];
 
   return (
-    <section className="relative z-10 py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-white" id="faq">
-      {/* Ambient Glow */}
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[320px] w-[520px] rounded-full bg-violet-600/10 blur-[130px]" />
+    <section
+      className="relative z-10 py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-white"
+      id="faq"
+    >
+      {/* Ambient Glow (Desktop only) */}
+      <div className="pointer-events-none hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[320px] w-[520px] rounded-full bg-violet-600/10 blur-[130px]" />
 
       {/* სათაურის ბლოკი */}
       <div className="relative z-10 text-center mb-12 sm:mb-14">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 text-xs font-medium text-violet-300 mb-4 backdrop-blur-md">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 text-xs font-medium text-violet-300 mb-4">
           <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
           <span>FAQ</span>
         </div>
@@ -47,10 +50,10 @@ export default function FAQSection() {
           return (
             <div
               key={index}
-              className={`relative rounded-2xl border transition-all duration-300 overflow-hidden backdrop-blur-xl ${
+              className={`relative rounded-2xl border transition-all duration-300 overflow-hidden md:backdrop-blur-xl ${
                 isOpen
-                  ? 'bg-[#12101d]/90 border-violet-500/45 shadow-[0_14px_35px_-12px_rgba(139,92,246,0.3)]'
-                  : 'bg-[#0e0c18]/75 border-white/10 hover:border-violet-400/30 hover:bg-[#12101d]/85'
+                  ? 'bg-[#12101d] border-violet-500/45 shadow-[0_14px_35px_-12px_rgba(139,92,246,0.3)]'
+                  : 'bg-[#0e0c18] border-white/10 hover:border-violet-400/30 hover:bg-[#12101d]'
               }`}
             >
               {/* Top hairline highlight */}
@@ -99,7 +102,7 @@ export default function FAQSection() {
       <div className="relative z-10 mt-8 text-center">
         <a
           href="#contact"
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-white/65 hover:text-white hover:border-violet-400/35 transition"
+          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#0e0c18] px-4 py-2 text-xs text-white/65 hover:text-white hover:border-violet-400/35 transition"
         >
           <MessageCircle className="h-3.5 w-3.5 text-violet-400" />
           <span>
