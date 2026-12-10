@@ -82,7 +82,7 @@ export async function GET(
 
   const { data: project, error } = await supabaseAdmin
     .from("projects")
-    .select("id, title, ai_review, generated_code, bot_id, system_prompt, widget_color, welcome_message, source_url, created_at, user_id")
+    .select("*")
     .eq("id", id)
     .maybeSingle();
 
@@ -152,12 +152,12 @@ export async function PATCH(
       .from("projects")
       .update(updatePayload)
       .eq("id", projectId)
-      .select("id, title, ai_review, generated_code, bot_id, system_prompt, widget_color, welcome_message, source_url, created_at, user_id")
+      .select("*")
       .single();
 
     if (updateError) {
       console.error("Project PATCH error:", updateError);
-      return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
+      return NextResponse.json({ error: updateError.message || "Failed to update settings" }, { status: 500 });
     }
 
     if (existing.bot_id && typeof body.system_prompt === "string") {
