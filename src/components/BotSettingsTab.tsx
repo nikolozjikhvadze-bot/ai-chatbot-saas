@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Save, Check, Palette, MessageSquare, Sparkles } from 'lucide-react';
+import { Save, Check, Palette, MessageSquare, Sparkles, Send } from 'lucide-react';
 
 interface BotSettingsTabProps {
   projectId: string;
@@ -51,7 +51,7 @@ export default function BotSettingsTab({
     setError('');
 
     try {
-      const res = await fetch(`/api/projects/${projectId}/settings`, {
+      const res = await fetch(`/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -77,11 +77,13 @@ export default function BotSettingsTab({
     }
   }
 
+  const botInitial = (title || 'Y').trim().charAt(0).toUpperCase();
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left: Form Controls */}
-        <div className="lg:col-span-2 space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+        <div className="lg:col-span-2 space-y-5 rounded-3xl border border-white/10 bg-[#0c0b13] p-5 sm:p-6 shadow-xl">
           <div>
             <label className="block text-xs font-medium text-white/70 mb-2">
               Bot Name / Project Title
@@ -92,7 +94,7 @@ export default function BotSettingsTab({
               onChange={(e) => setTitle(e.target.value)}
               required
               placeholder="e.g. Support Assistant"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-violet-500 focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-violet-500 focus:outline-none transition"
             />
           </div>
 
@@ -107,7 +109,7 @@ export default function BotSettingsTab({
                   key={color}
                   type="button"
                   onClick={() => setWidgetColor(color)}
-                  className={`h-8 w-8 rounded-full border-2 transition ${
+                  className={`h-8 w-8 rounded-full border-2 transition cursor-pointer ${
                     widgetColor.toLowerCase() === color.toLowerCase()
                       ? 'border-white scale-110 shadow-lg'
                       : 'border-white/20 hover:scale-105'
@@ -137,7 +139,7 @@ export default function BotSettingsTab({
               value={welcomeMessage}
               onChange={(e) => setWelcomeMessage(e.target.value)}
               placeholder="Hi! How can I help you today?"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-violet-500 focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-violet-500 focus:outline-none transition"
             />
           </div>
 
@@ -151,12 +153,12 @@ export default function BotSettingsTab({
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
               placeholder="Describe how your bot should behave, tone of voice, and what to prioritize..."
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-violet-500 focus:outline-none resize-y"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-violet-500 focus:outline-none resize-y transition"
             />
           </div>
 
           {error && (
-            <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+            <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3.5 py-2.5">
               {error}
             </p>
           )}
@@ -165,7 +167,7 @@ export default function BotSettingsTab({
             <button
               type="submit"
               disabled={isSaving}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/20 hover:opacity-90 disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
             >
               {saved ? (
                 <>
@@ -182,56 +184,103 @@ export default function BotSettingsTab({
           </div>
         </div>
 
-        {/* Right: Live Mini Widget Preview */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 flex flex-col justify-between">
+        {/* Right: Premium Live Mini Widget Preview */}
+        <div className="rounded-3xl border border-white/10 bg-[#0c0b13] p-5 flex flex-col justify-between shadow-xl">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/50 mb-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50 mb-4">
               Live Widget Preview
             </p>
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b12] shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b0a12] shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
+              {/* Header */}
               <div
-                className="flex items-center justify-between px-4 py-3 text-white"
-                style={{ backgroundColor: widgetColor }}
+                className="flex items-center justify-between px-4 py-3.5 border-b border-white/10"
+                style={{
+                  background: `linear-gradient(135deg, ${widgetColor}30, rgba(11,10,18,0.92))`,
+                }}
               >
-                <div className="flex items-center gap-2">
-                  <div className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
-                  <span className="text-sm font-semibold truncate max-w-[160px]">
-                    {title || 'YourBot Assistant'}
-                  </span>
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="relative flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold text-white ring-1 ring-white/25"
+                    style={{
+                      backgroundColor: widgetColor,
+                      boxShadow: `0 4px 14px ${widgetColor}55`,
+                    }}
+                  >
+                    {botInitial}
+                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold text-white block leading-tight truncate max-w-[140px]">
+                      {title || 'YourBot Assistant'}
+                    </span>
+                    <span className="text-[10px] text-emerald-300/90 block">
+                      24/7 AI Assistant • Online
+                    </span>
+                  </div>
                 </div>
-                <span className="text-xs opacity-80">24/7</span>
               </div>
 
-              <div className="p-4 space-y-3 min-h-[160px]">
-                <div className="rounded-2xl rounded-tl-sm bg-white/10 px-3.5 py-2.5 text-xs text-white/90 max-w-[85%] leading-relaxed">
+              {/* Messages */}
+              <div className="p-4 space-y-2.5 min-h-[170px]">
+                <div className="rounded-2xl rounded-bl-sm border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs text-white/90 max-w-[85%] leading-relaxed">
                   {welcomeMessage || 'Hi! How can I help you today?'}
                 </div>
+
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  <span className="rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[10px] text-white/75">
+                    Pricing & Plans?
+                  </span>
+                  <span className="rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[10px] text-white/75">
+                    How fast is setup?
+                  </span>
+                </div>
+
                 <div
-                  className="ml-auto rounded-2xl rounded-tr-sm px-3.5 py-2 text-xs text-white max-w-[75%]"
-                  style={{ backgroundColor: widgetColor }}
+                  className="ml-auto rounded-2xl rounded-br-sm px-3.5 py-2 text-xs text-white max-w-[75%] shadow-md"
+                  style={{
+                    backgroundColor: widgetColor,
+                    boxShadow: `0 4px 12px ${widgetColor}35`,
+                  }}
                 >
                   Tell me about pricing
                 </div>
               </div>
 
-              <div className="border-t border-white/10 px-3 py-2.5 flex items-center justify-between text-[11px] text-white/40">
-                <span>Type your message...</span>
-                <span
-                  className="rounded-lg px-2.5 py-1 text-white font-medium"
-                  style={{ backgroundColor: widgetColor }}
-                >
-                  Send
-                </span>
+              {/* Input Bar */}
+              <div className="border-t border-white/10 bg-black/35 px-3 py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-white/40">
+                    Ask a question...
+                  </div>
+                  <div
+                    className="flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-md"
+                    style={{
+                      backgroundColor: widgetColor,
+                      boxShadow: `0 4px 12px ${widgetColor}55`,
+                    }}
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+                <p className="text-center text-[9px] text-white/40">
+                  Powered by <span className="font-semibold text-violet-400">YourBot.site</span>
+                </p>
               </div>
             </div>
           </div>
 
           <div className="mt-4 flex justify-end">
             <div
-              className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg"
-              style={{ backgroundColor: widgetColor }}
+              className="relative flex h-12 w-12 items-center justify-center rounded-full text-white ring-1 ring-white/30"
+              style={{
+                backgroundColor: widgetColor,
+                boxShadow: `0 0 24px ${widgetColor}99`,
+              }}
             >
               <MessageSquare className="h-5 w-5" />
+              <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400 text-black shadow">
+                <Sparkles className="h-2 w-2" />
+              </span>
             </div>
           </div>
         </div>

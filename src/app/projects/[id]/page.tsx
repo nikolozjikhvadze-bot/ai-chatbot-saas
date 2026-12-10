@@ -96,6 +96,8 @@ export default function ProjectDetailPage() {
   const [isChatLoading, setIsChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
+  const quickReplies = ['Pricing & Plans?', 'How fast is setup?', 'Contact / Support'];
+
   const getInitialGreeting = useCallback(
     (proj?: Project | null) =>
       proj?.welcome_message?.trim() ||
@@ -210,13 +212,14 @@ export default function ProjectDetailPage() {
     setMessages([{ role: 'assistant', content: getInitialGreeting(project) }]);
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputMessage.trim() || isChatLoading || !project) return;
+  const handleSend = async (e?: React.FormEvent, presetText?: string) => {
+    if (e) e.preventDefault();
+    const raw = presetText ?? inputMessage;
+    if (!raw.trim() || isChatLoading || !project) return;
 
-    const userMsg = inputMessage;
+    const userMsg = raw.trim();
     const updated: Message[] = [...messages, { role: 'user', content: userMsg }];
-    setInputMessage('');
+    if (!presetText) setInputMessage('');
     setMessages(updated);
     setIsChatLoading(true);
 
@@ -329,9 +332,12 @@ const { reply } = await res.json();`;
     { id: 'code' as const, label: t('tabDevCode') || 'Developer Code', icon: Code2 },
   ];
 
+  const hasUserSpoken = messages.some((m) => m.role === 'user');
+  const botInitial = (project.title || 'Y').trim().charAt(0).toUpperCase();
+
   return (
     <div className="min-h-screen w-full bg-[#07060a] text-white p-4 md:p-10 relative overflow-x-hidden">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[340px] bg-violet-600/12 blur-[150px] rounded-full pointer-events-none" />
+      <div className="hidden md:block absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[340px] bg-violet-600/12 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-6xl mx-auto space-y-8 relative z-10 pb-20">
         {/* Top Bar */}
@@ -413,7 +419,7 @@ const { reply } = await res.json();`;
         </div>
 
         {/* AI Review Box */}
-        <div className="p-6 md:p-7 rounded-3xl border border-violet-500/25 bg-gradient-to-b from-violet-950/25 to-[#0b0a12]/90 backdrop-blur-xl shadow-xl">
+        <div className="p-6 md:p-7 rounded-3xl border border-violet-500/25 bg-gradient-to-b from-violet-950/25 to-[#0b0a12]/90 md:backdrop-blur-xl shadow-xl">
           <div className="flex items-center gap-2.5 text-violet-300 font-semibold text-sm mb-3">
             <Sparkles className="w-4 h-4 text-violet-400" />
             <h2>{t('aiReviewTitle') || 'AI Review & Analysis'}</h2>
@@ -460,7 +466,6 @@ const { reply } = await res.json();`;
                   "Copy this script and paste it into your website's main page (before the </body> tag) to make the bot appear automatically:"}
               </p>
             </div>
-
             <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
               <code className="select-all">{embedScript}</code>
               <button
@@ -764,7 +769,7 @@ const { reply } = await res.json();`;
               ))}
             </div>
 
-            <div className="p-6 rounded-3xl border border-amber-500/30 bg-amber-500/[0.03] backdrop-blur-xl space-y-3">
+            <div className="p-6 rounded-3xl border border-amber-500/30 bg-amber-500/[0.03] md:backdrop-blur-xl space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
                   <Terminal className="w-4 h-4" />
@@ -794,73 +799,108 @@ const { reply } = await res.json();`;
         )}
       </div>
 
-      {/* Live Branded Floating Playground Chat */}
-      <div className="fixed bottom-6 right-6 z-50">
+      {/* Premium Live Branded Floating Playground Chat */}
+      <div className="fixed bottom-5 right-5 z-50">
         {isChatOpen && (
-          <div className="mb-4 w-[90vw] sm:w-[390px] h-[540px] rounded-3xl border border-white/15 bg-[#0c0b13]/95 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden">
+          <div className="relative mb-4 w-[calc(100vw-2rem)] sm:w-[385px] h-[540px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 md:backdrop-blur-2xl shadow-[0_25px_65px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden">
+            {/* Ambient Header Glow */}
             <div
-              className="flex items-center justify-between px-5 py-4 border-b border-white/10"
+              className="hidden md:block pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full blur-3xl opacity-30"
+              style={{ backgroundColor: brandColor }}
+            />
+
+            {/* Header */}
+            <div
+              className="relative px-4 py-3.5 border-b border-white/10 flex items-center justify-between"
               style={{
-                background: `linear-gradient(135deg, ${brandColor}33, rgba(12,11,19,0.9))`,
+                background: `linear-gradient(135deg, ${brandColor}28, rgba(11,10,18,0.92))`,
               }}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <div
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-md"
-                  style={{ backgroundColor: brandColor }}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white font-bold text-sm shadow-lg ring-1 ring-white/25"
+                  style={{
+                    backgroundColor: brandColor,
+                    boxShadow: `0 6px 18px ${brandColor}55`,
+                  }}
                 >
-                  <Bot className="w-4 h-4" />
+                  {botInitial}
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
                 </div>
                 <div>
                   <span className="font-semibold text-sm text-white block leading-tight">
                     {project.title}
                   </span>
-                  <span className="text-[10px] text-emerald-400 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    Live Preview
+                  <span className="text-[11px] text-emerald-300/90 flex items-center gap-1 mt-0.5">
+                    24/7 AI Assistant • Live Preview
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={handleResetChat}
                   title="Reset conversation"
-                  className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setIsChatOpen(false)}
-                  className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                  aria-label="Close"
+                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 p-4 overflow-y-auto space-y-3">
+            {/* Messages */}
+            <div className="relative flex-1 p-4 overflow-y-auto space-y-3 text-xs">
               {messages.map((m, i) => (
                 <div
                   key={i}
                   className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
+                    className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed whitespace-pre-wrap ${
                       m.role === 'user'
-                        ? 'text-white rounded-br-none shadow-md'
-                        : 'bg-white/[0.08] text-white/90 rounded-bl-none border border-white/10'
+                        ? 'text-white rounded-br-sm shadow-md'
+                        : 'bg-white/[0.06] border border-white/10 text-white/90 rounded-bl-sm'
                     }`}
-                    style={m.role === 'user' ? { backgroundColor: brandColor } : undefined}
+                    style={
+                      m.role === 'user'
+                        ? {
+                            backgroundColor: brandColor,
+                            boxShadow: `0 6px 18px ${brandColor}35`,
+                          }
+                        : undefined
+                    }
                   >
                     {m.content}
                   </div>
                 </div>
               ))}
 
+              {/* Quick-Reply Chips */}
+              {!hasUserSpoken && !isChatLoading && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {quickReplies.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => handleSend(undefined, q)}
+                      className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[11px] font-medium text-white/80 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {isChatLoading && (
                 <div className="flex justify-start">
-                  <div className="px-4 py-3 rounded-2xl rounded-bl-none bg-white/[0.08] border border-white/10 flex items-center gap-1.5">
+                  <div className="bg-white/[0.06] border border-white/10 text-white/70 px-3.5 py-2.5 rounded-2xl rounded-bl-sm flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
@@ -870,36 +910,62 @@ const { reply } = await res.json();`;
               <div ref={chatEndRef} />
             </div>
 
-            <form
-              onSubmit={handleSend}
-              className="p-3.5 border-t border-white/10 bg-black/40 flex gap-2"
-            >
-              <input
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                placeholder={t('chatInputPlaceholder') || 'Type a message...'}
-                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
-              />
-              <button
-                type="submit"
-                disabled={isChatLoading}
-                className="px-4 py-2.5 rounded-xl text-xs font-medium text-white hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
-                style={{ backgroundColor: brandColor }}
-              >
-                {t('chatSendBtn') || 'Send'}
-              </button>
-            </form>
+            {/* Footer */}
+            <div className="p-3 border-t border-white/10 bg-black/35 flex flex-col gap-2">
+              <form onSubmit={(e) => handleSend(e)} className="flex gap-2">
+                <input
+                  value={inputMessage}
+                  onChange={(e) => setInputMessage(e.target.value)}
+                  placeholder={t('chatInputPlaceholder') || 'Type a message...'}
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
+                />
+                <button
+                  type="submit"
+                  disabled={isChatLoading || !inputMessage.trim()}
+                  className="px-4 py-2 rounded-xl text-white font-medium hover:opacity-90 transition disabled:opacity-40 cursor-pointer flex items-center justify-center shadow-md"
+                  style={{
+                    backgroundColor: brandColor,
+                    boxShadow: `0 4px 14px ${brandColor}45`,
+                  }}
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              </form>
+
+              <div className="text-center pt-0.5">
+                <span className="text-[10px] text-white/40">
+                  Powered by <span className="font-semibold text-violet-400">YourBot.site</span>
+                </span>
+              </div>
+            </div>
           </div>
         )}
 
-        <button
-          onClick={() => setIsChatOpen(!isChatOpen)}
-          className="w-14 h-14 rounded-2xl text-white shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer border border-white/20"
-          style={{ backgroundColor: brandColor }}
-          aria-label="Toggle live bot preview"
-        >
-          {isChatOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
-        </button>
+        {/* Launcher Button */}
+        <div className="relative flex justify-end">
+          {!isChatOpen && (
+            <span
+              className="pointer-events-none absolute inset-0 rounded-full animate-ping opacity-30"
+              style={{ backgroundColor: brandColor }}
+            />
+          )}
+          <button
+            onClick={() => setIsChatOpen(!isChatOpen)}
+            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-1 ring-white/30"
+            style={{
+              backgroundColor: brandColor,
+              boxShadow: `0 0 28px ${brandColor}99`,
+            }}
+            aria-label="Toggle live bot preview"
+          >
+            {isChatOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-6 h-6" />}
+            {!isChatOpen && (
+              <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400 text-black shadow">
+                <Sparkles className="h-2.5 w-2.5" />
+              </span>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

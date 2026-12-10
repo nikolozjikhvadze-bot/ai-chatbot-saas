@@ -82,7 +82,7 @@ export async function GET(
 
   const { data: project, error } = await supabaseAdmin
     .from("projects")
-    .select("id, title, ai_review, generated_code, bot_id, created_at, user_id")
+    .select("id, title, ai_review, generated_code, bot_id, system_prompt, widget_color, welcome_message, source_url, created_at, user_id")
     .eq("id", id)
     .maybeSingle();
 
@@ -95,4 +95,85 @@ export async function GET(
   }
 
   return NextResponse.json({ success: true, project });
+}
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "საჭიროა ავტორიზაცია." }, { status: 401 });
+    }
+
+    const rateLimit = await checkRateLimits([
+      { policy: "authenticatedWrite", key: userId },
+    ]);
+    if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter);
+
+    const { id: projectId } = await context.params;
+
+    const { data: existing, error: fetchError } = await supabaseAdmin
+      .from("projects")
+      .select("id, user_id, bot_id")
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (fetchError || !existing) {
+      return NextResponse.json({ error: "პროექტი ვერ მოიძებნა." }, { status: 404 });
+    }
+
+    if (existing.user_id !== userId) {
+      return NextResponse.json({ error: "წვდომა აკრძალულია." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const updatePayload: Record<string, string> = {};
+
+    if (typeof body.title === "string" && body.title.trim()) {
+      updatePayload.title = body.title.trim().slice(0, 120);
+    }
+    if (typeof body.system_prompt === "string") {
+      updatePayload.system_prompt = body.system_prompt.trim();
+    }
+    if (typeof body.widget_color === "string" && /^#[0-9A-Fa-f]{3,8}$/.test(body.widget_color.trim())) {
+      updatePayload.widget_color = body.widget_color.trim();
+    }
+    if (typeof body.welcome_message === "string") {
+      updatePayload.welcome_message = body.welcome_message.trim().slice(0, 500);
+    }
+
+    if (Object.keys(updatePayload).length === 0) {
+      return NextResponse.json({ error: "No valid fields to update." }, { status: 400 });
+    }
+
+    const { data: updatedProject, error: updateError } = await supabaseAdmin
+      .from("projects")
+      .update(updatePayload)
+      .eq("id", projectId)
+      .select("id, title, ai_review, generated_code, bot_id, system_prompt, widget_color, welcome_message, source_url, created_at, user_id")
+      .single();
+
+    if (updateError) {
+      console.error("Project PATCH error:", updateError);
+      return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
+    }
+
+    if (existing.bot_id && typeof body.system_prompt === "string") {
+      try {
+        await supabaseAdmin
+          .from("bots")
+          .update({ system_prompt: body.system_prompt.trim() })
+          .eq("id", existing.bot_id);
+      } catch {
+        // non-fatal if bots schema differs
+      }
+    }
+
+    return NextResponse.json({ success: true, project: updatedProject });
+  } catch (err) {
+    console.error("Project PATCH exception:", err);
+    return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
+  }
 }
