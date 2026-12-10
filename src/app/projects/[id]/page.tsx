@@ -56,6 +56,7 @@ interface Project {
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  timestamp?: string;
 }
 
 interface AnalyticsData {
@@ -68,6 +69,10 @@ interface AnalyticsData {
   topQuestions: { question: string; count: number; lastAskedAt: string }[];
   recentQuestions: { question: string; created_at: string }[];
   mobileApiKey?: string;
+}
+
+function formatMessageTime(date = new Date()): string {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 export default function ProjectDetailPage() {
@@ -94,16 +99,17 @@ export default function ProjectDetailPage() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputMessage, setInputMessage] = useState('');
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const [isChatLoading, setIsChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  const quickReplies = ['Pricing & Plans?', 'How fast is setup?', 'Contact / Support'];
+  const quickReplies = ['Pricing & Plans?', 'How fast is setup?', 'Book a demo / Contact'];
 
   const getInitialGreeting = useCallback(
     (proj?: Project | null) =>
       proj?.welcome_message?.trim() ||
       t('projectInitialGreeting') ||
-      'Hello! How can I help you today?',
+      'Hi! How can I help you today?',
     [t],
   );
 
@@ -132,7 +138,13 @@ export default function ProjectDetailPage() {
           return;
         }
         setProject(data.project);
-        setMessages([{ role: 'assistant', content: getInitialGreeting(data.project) }]);
+        setMessages([
+          {
+            role: 'assistant',
+            content: getInitialGreeting(data.project),
+            timestamp: formatMessageTime(),
+          },
+        ]);
         loadAnalytics();
       } catch {
         setError(t('projectFetchError') || 'Error fetching project.');
@@ -210,7 +222,13 @@ export default function ProjectDetailPage() {
   };
 
   const handleResetChat = () => {
-    setMessages([{ role: 'assistant', content: getInitialGreeting(project) }]);
+    setMessages([
+      {
+        role: 'assistant',
+        content: getInitialGreeting(project),
+        timestamp: formatMessageTime(),
+      },
+    ]);
   };
 
   const handleSend = async (e?: React.FormEvent, presetText?: string) => {
@@ -219,7 +237,10 @@ export default function ProjectDetailPage() {
     if (!raw.trim() || isChatLoading || !project) return;
 
     const userMsg = raw.trim();
-    const updated: Message[] = [...messages, { role: 'user', content: userMsg }];
+    const updated: Message[] = [
+      ...messages,
+      { role: 'user', content: userMsg, timestamp: formatMessageTime() },
+    ];
     if (!presetText) setInputMessage('');
     setMessages(updated);
     setIsChatLoading(true);
@@ -228,7 +249,10 @@ export default function ProjectDetailPage() {
       const res = await fetch(`/api/relay/${project.bot_id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, history: updated }),
+        body: JSON.stringify({
+          message: userMsg,
+          history: updated.map(({ role, content }) => ({ role, content })),
+        }),
       });
       const data = await res.json();
       setMessages((prev) => [
@@ -236,13 +260,18 @@ export default function ProjectDetailPage() {
         {
           role: 'assistant',
           content: data.reply || t('chatFallbackReply') || 'Sorry, failed to get a response.',
+          timestamp: formatMessageTime(),
         },
       ]);
       loadAnalytics();
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: t('chatConnectionError') || 'Server connection error.' },
+        {
+          role: 'assistant',
+          content: t('chatConnectionError') || 'Server connection error.',
+          timestamp: formatMessageTime(),
+        },
       ]);
     } finally {
       setIsChatLoading(false);
@@ -724,7 +753,13 @@ const { reply } = await res.json();`;
                 setProject((prev) => {
                   const next = prev ? { ...prev, ...updated } : prev;
                   if (updated.welcome_message && messages.length <= 1) {
-                    setMessages([{ role: 'assistant', content: updated.welcome_message }]);
+                    setMessages([
+                      {
+                        role: 'assistant',
+                        content: updated.welcome_message,
+                        timestamp: formatMessageTime(),
+                      },
+                    ]);
                   }
                   return next;
                 });
@@ -802,31 +837,28 @@ const { reply } = await res.json();`;
         )}
       </div>
 
-      {/* Smooth Premium Live Branded Floating Playground Chat */}
+      {/* Live Branded Floating Playground Chat — Identical to widget.js */}
       <div className="fixed bottom-5 right-5 z-50">
         <div
-          className={`fixed bottom-[90px] right-5 w-[calc(100vw-2rem)] sm:w-[385px] h-[540px] max-h-[82dvh] rounded-3xl border border-white/15 bg-[#0b0a12]/95 md:backdrop-blur-2xl shadow-[0_25px_65px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom-right ${
+          className={`fixed bottom-[90px] right-5 w-[calc(100vw-2rem)] sm:w-[390px] h-[600px] max-h-[calc(100vh-110px)] rounded-[22px] border border-white/10 bg-[#0b0a12]/[0.97] md:backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.06)] flex flex-col overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom-right ${
             isChatOpen
               ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
               : 'opacity-0 translate-y-3.5 scale-95 pointer-events-none'
           }`}
         >
-          {/* Ambient Header Glow */}
-          <div
-            className="hidden md:block pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full blur-3xl opacity-30"
-            style={{ backgroundColor: brandColor }}
-          />
+          {/* Top Specular Hairline */}
+          <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 to-transparent z-20" />
 
           {/* Header */}
           <div
-            className="relative px-4 py-3.5 border-b border-white/10 flex items-center justify-between"
+            className="relative px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between shrink-0"
             style={{
-              background: `linear-gradient(135deg, ${brandColor}28, rgba(11,10,18,0.92))`,
+              background: `radial-gradient(circle at 0% 0%, ${brandColor}30, transparent 70%), rgba(11,10,18,0.92)`,
             }}
           >
             <div className="flex items-center gap-3">
               <div
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white font-bold text-base shadow-lg ring-1 ring-white/25"
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl text-white font-bold text-lg shadow-lg ring-1 ring-white/20 shrink-0"
                 style={{
                   backgroundColor: brandColor,
                   boxShadow: `0 6px 18px ${brandColor}55`,
@@ -840,69 +872,86 @@ const { reply } = await res.json();`;
                 <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
               </div>
               <div>
-                <span className="font-semibold text-sm text-white block leading-tight">
+                <span className="font-semibold text-[14px] text-white block leading-tight">
                   {project.title}
                 </span>
-                <span className="text-[11px] text-emerald-300/90 flex items-center gap-1 mt-0.5">
-                  24/7 AI Assistant • Live Preview
+                <span className="text-[11.5px] font-medium text-emerald-400 block mt-0.5">
+                  24/7 AI Concierge • Replies instantly
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={handleResetChat}
                 title="Reset conversation"
-                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
+                className="w-8 h-8 rounded-[10px] bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-white/65 hover:text-white transition cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setIsChatOpen(false)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white transition cursor-pointer"
+                className="w-8 h-8 rounded-[10px] bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-white/65 hover:text-white transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Messages */}
-          <div className="relative flex-1 p-4 overflow-y-auto space-y-3 text-xs">
-            {messages.map((m, i) => (
-              <div
-                key={i}
-                className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+          {/* Messages Area + Bottom-Pinned Quick Replies */}
+          <div className="relative flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+            <div className="space-y-3">
+              {messages.map((m, i) => (
                 <div
-                  className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed whitespace-pre-wrap ${
-                    m.role === 'user'
-                      ? 'text-white rounded-br-sm shadow-md'
-                      : 'bg-white/[0.06] border border-white/10 text-white/90 rounded-bl-sm'
-                  }`}
-                  style={
-                    m.role === 'user'
-                      ? {
-                          backgroundColor: brandColor,
-                          boxShadow: `0 6px 18px ${brandColor}35`,
-                        }
-                      : undefined
-                  }
+                  key={i}
+                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
                 >
-                  {m.content}
+                  <div
+                    className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed whitespace-pre-wrap ${
+                      m.role === 'user'
+                        ? 'text-white rounded-tr-[4px]'
+                        : 'bg-white/[0.05] border border-white/[0.08] text-white/90 rounded-tl-[4px]'
+                    }`}
+                    style={
+                      m.role === 'user'
+                        ? {
+                            background: `linear-gradient(135deg, ${brandColor}, ${brandColor}dd)`,
+                            boxShadow: `0 4px 16px ${brandColor}40`,
+                          }
+                        : undefined
+                    }
+                  >
+                    {m.content}
+                  </div>
+                  {m.timestamp && (
+                    <span className="text-[10px] text-white/35 mt-1 px-0.5">
+                      {m.timestamp}
+                    </span>
+                  )}
                 </div>
-              </div>
-            ))}
+              ))}
 
-            {/* Quick-Reply Chips */}
+              {isChatLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-white/[0.05] border border-white/[0.08] text-white/70 px-3.5 py-2.5 rounded-2xl rounded-tl-[4px] flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Quick-Reply Chips pinned above input */}
             {!hasUserSpoken && !isChatLoading && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="mt-auto pt-3 flex flex-wrap gap-2">
                 {quickReplies.map((q) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => handleSend(undefined, q)}
-                    className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[11px] font-medium text-white/80 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                    className="rounded-full border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] hover:border-white/25 px-3.5 py-1.5 text-[11.5px] font-medium text-white/85 transition cursor-pointer"
                   >
                     {q}
                   </button>
@@ -910,49 +959,52 @@ const { reply } = await res.json();`;
               </div>
             )}
 
-            {isChatLoading && (
-              <div className="flex justify-start">
-                <div className="bg-white/[0.06] border border-white/10 text-white/70 px-3.5 py-2.5 rounded-2xl rounded-bl-sm flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.3s]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce [animation-delay:-0.15s]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" />
-                </div>
-              </div>
-            )}
             <div ref={chatEndRef} />
           </div>
 
-          {/* Footer */}
-          <div className="p-3 border-t border-white/10 bg-black/35 flex flex-col gap-2">
-            <form onSubmit={(e) => handleSend(e)} className="flex gap-2">
+          {/* Unified Input Footer */}
+          <div className="px-3.5 pt-2.5 pb-3 border-t border-white/[0.07] bg-[#0b0a12]/95 shrink-0">
+            <form
+              onSubmit={(e) => handleSend(e)}
+              className="flex items-center gap-2 rounded-2xl bg-white/[0.04] border px-3.5 py-1.5 transition-all"
+              style={{
+                borderColor: isInputFocused ? brandColor : 'rgba(255,255,255,0.12)',
+                boxShadow: isInputFocused
+                  ? `0 0 0 1px ${brandColor}55, 0 0 18px ${brandColor}25`
+                  : 'none',
+              }}
+            >
               <input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder={t('chatInputPlaceholder') || 'Type a message...'}
-                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder-white/40 focus:outline-none focus:border-violet-500 transition"
+                onFocus={() => setIsInputFocused(true)}
+                onBlur={() => setIsInputFocused(false)}
+                placeholder="Ask anything..."
+                className="flex-1 bg-transparent border-0 py-1.5 text-[13px] text-white placeholder-white/40 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={isChatLoading || !inputMessage.trim()}
-                className="px-4 py-2 rounded-xl text-white font-medium hover:opacity-90 transition disabled:opacity-40 cursor-pointer flex items-center justify-center shadow-md"
+                className="w-8 h-8 rounded-[10px] text-white flex items-center justify-center shrink-0 hover:opacity-90 transition disabled:opacity-45 cursor-pointer"
                 style={{
                   backgroundColor: brandColor,
-                  boxShadow: `0 4px 14px ${brandColor}45`,
+                  boxShadow: `0 2px 10px ${brandColor}50`,
                 }}
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-3.5 h-3.5" />
               </button>
             </form>
 
-            <div className="text-center pt-0.5">
-              <span className="text-[10px] text-white/40">
-                Powered by <span className="font-semibold text-violet-400">YourBot.site</span>
+            <div className="text-center mt-2">
+              <span className="text-[10.5px] text-white/40">
+                AI can make mistakes • Powered by{' '}
+                <span className="font-semibold text-violet-400">YourBot.site</span>
               </span>
             </div>
           </div>
         </div>
 
-        {/* Launcher Button (No overflow-hidden so badge sits cleanly on corner) */}
+        {/* Launcher Button */}
         <div className="relative flex justify-end">
           {!isChatOpen && (
             <span
@@ -962,10 +1014,10 @@ const { reply } = await res.json();`;
           )}
           <button
             onClick={() => setIsChatOpen(!isChatOpen)}
-            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-1 ring-white/30 text-2xl"
+            className="relative w-14 h-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer ring-2 ring-white/25 text-2xl"
             style={{
               backgroundColor: brandColor,
-              boxShadow: `0 0 28px ${brandColor}99`,
+              boxShadow: `0 8px 28px ${brandColor}80`,
             }}
             aria-label="Toggle live bot preview"
           >
