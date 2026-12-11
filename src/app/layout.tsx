@@ -18,8 +18,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || "yourbot.site";
-const baseUrl = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
+const baseUrl = new URL("https://yourbot.site");
 
 export const metadata: Metadata = {
   metadataBase: baseUrl,
@@ -42,9 +41,6 @@ export const metadata: Metadata = {
   authors: [{ name: "YourBot", url: baseUrl }],
   creator: "YourBot",
   publisher: "YourBot",
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: true,
     follow: true,
