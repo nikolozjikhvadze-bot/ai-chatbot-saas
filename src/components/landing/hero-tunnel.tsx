@@ -53,7 +53,7 @@ export default function HeroTunnel() {
               onClick={handleCreateBot}
               className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-purple-600 px-7 py-3.5 text-sm font-semibold text-white ring-1 ring-white/25 shadow-[0_0_45px_-8px_rgba(168,85,247,0.85)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_60px_-4px_rgba(168,85,247,0.95)] active:scale-95 cursor-pointer"
             >
-              <span>{t('heroCtaButton')}</span>
+              <span>{language === 'geo' ? 'შექმენი უფასო ბოტი' : 'Create Free Bot'}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -78,7 +78,7 @@ export default function HeroTunnel() {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Check className="h-3.5 w-3.5 text-emerald-400" />
-              {language === 'geo' ? '7-დღიანი უფასო ტესტი' : '7-day free trial'}
+              {language === 'geo' ? 'უფასო პაკეტი • ბარათის გარეშე' : 'Free plan • No card required'}
             </span>
           </div>
 

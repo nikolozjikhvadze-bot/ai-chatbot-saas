@@ -20,6 +20,22 @@ async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   return data;
 }
 
+function normalizeWebsiteUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed.replace(/^\/+/, '')}`;
+}
+
+function isValidWebsiteUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 function resizeIconFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -93,7 +109,6 @@ export default function NewProjectPage() {
           return;
         }
 
-        // Free plan: allow 1 bot maximum
         setIsFreeUser(true);
         let projectCount = 0;
         if (projectsRes.ok) {
@@ -144,17 +159,20 @@ export default function NewProjectPage() {
       setError(t('newProjNameRequired'));
       return;
     }
-    if (!websiteUrl.trim()) {
-      setError(t('newProjNoFiles'));
+
+    const normalizedUrl = normalizeWebsiteUrl(websiteUrl);
+    if (!normalizedUrl || !isValidWebsiteUrl(normalizedUrl)) {
+      setError('გთხოვთ მიუთითოთ სწორი ვებსაიტის მისამართი (მაგ: yourhotel.ge).');
       return;
     }
 
+    setWebsiteUrl(normalizedUrl);
     setIsUploading(true);
     setError('');
 
     const formData = new FormData();
     formData.append('title', title.trim());
-    formData.append('websiteUrl', websiteUrl.trim());
+    formData.append('websiteUrl', normalizedUrl);
     formData.append('businessType', businessType);
     appendCustomization(formData);
 
@@ -610,11 +628,17 @@ export default function NewProjectPage() {
                   {t('lblWebsiteUrl')}
                 </label>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   required
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
-                  placeholder="https://yourhotel.ge"
+                  onBlur={() => {
+                    if (websiteUrl.trim()) {
+                      setWebsiteUrl(normalizeWebsiteUrl(websiteUrl));
+                    }
+                  }}
+                  placeholder="yourhotel.ge"
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-violet-500 transition"
                 />
               </div>
