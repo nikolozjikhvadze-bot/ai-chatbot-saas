@@ -9,6 +9,9 @@ export const maxDuration = 60;
 
 /** შენი პლატფორმის ოფიციალური/მთავარი ბოტის ID */
 const YOURBOT_ADMIN_BOT_KEY = "11111111-1111-1111-1111-111111111111";
+const FREE_MONTHLY_MESSAGE_LIMIT = 50;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** origin-ს ინარჩუნებს მხოლოდ schema+host+port-ს */
 function normalizeOrigin(origin: string | null): string | null {
@@ -141,6 +144,66 @@ export async function POST(req: Request) {
       const { data: { user } } = await sb.auth.getUser(token);
       if (user && user.id === bot.owner_id) {
         isOwner = true;
+      }
+    }
+  }
+
+  // ==========================================
+  // ნაწილი 2.5: Free გეგმის თვიური ლიმიტის (50 მესიჯი) შემოწმება
+  // ==========================================
+  if (botKey !== YOURBOT_ADMIN_BOT_KEY && bot.owner_id) {
+    const ownerColumn = UUID_REGEX.test(bot.owner_id) ? "id" : "clerk_id";
+    const { data: ownerUser } = await sb
+      .from("users")
+      .select("is_paid")
+      .eq(ownerColumn, bot.owner_id)
+      .maybeSingle();
+
+    const ownerIsPaid = Boolean(ownerUser?.is_paid);
+
+    if (!ownerIsPaid) {
+      const now = new Date();
+      const monthStart = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+      ).toISOString();
+
+      const { data: botConvs } = await sb
+        .from("conversations")
+        .select("id")
+        .eq("bot_id", bot.id);
+
+      const convIds = (botConvs || []).map((c) => c.id);
+
+      if (convIds.length > 0) {
+        const { count: monthlyCount } = await sb
+          .from("messages")
+          .select("id", { count: "exact", head: true })
+          .in("conversation_id", convIds)
+          .eq("sender", "user")
+          .gte("created_at", monthStart);
+
+        if ((monthlyCount ?? 0) >= FREE_MONTHLY_MESSAGE_LIMIT) {
+          const encoder = new TextEncoder();
+          const limitStream = new ReadableStream({
+            start(controller) {
+              const send = (event: ChatEvent) => {
+                controller.enqueue(
+                  encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
+                );
+              };
+              send({
+                type: "text_delta",
+                text: "Monthly free message limit reached. Please upgrade your plan at yourbot.site to continue chatting.",
+              });
+              send({ type: "done", conversationId });
+              controller.close();
+            },
+          });
+
+          return new Response(limitStream, {
+            headers: { ...cors, ...SSE_HEADERS },
+          });
+        }
       }
     }
   }

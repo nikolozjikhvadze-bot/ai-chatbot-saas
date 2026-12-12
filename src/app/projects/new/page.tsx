@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
-import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette, Upload } from 'lucide-react';
+import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette, Upload, Lock, ArrowRight } from 'lucide-react';
 
 async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   const res = await fetch(url, options);
@@ -60,6 +60,8 @@ export default function NewProjectPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [isFreeUser, setIsFreeUser] = useState(false);
+  const [isFreeLimitReached, setIsFreeLimitReached] = useState(false);
 
   const [botName, setBotName] = useState('AI Assistant');
   const [welcomeMessage, setWelcomeMessage] = useState('Hello! How can I help you today?');
@@ -70,21 +72,49 @@ export default function NewProjectPage() {
   const [position, setPosition] = useState<'bottom-right' | 'bottom-left'>('bottom-right');
 
   useEffect(() => {
-    async function verifyPaidStatus() {
+    async function verifyAccessAndQuota() {
       try {
-        const res = await fetch('/api/user/status');
-        const data = await res.json();
-        if (!data.isPaid) {
-          router.replace('/#pricing');
-        } else {
-          setCheckingAuth(false);
+        const [statusRes, projectsRes] = await Promise.all([
+          fetch('/api/user/status'),
+          fetch('/api/projects'),
+        ]);
+
+        if (statusRes.status === 401) {
+          router.replace('/sign-in');
+          return;
         }
+
+        const statusData = await statusRes.json();
+
+        if (statusData.isPaid) {
+          setIsFreeUser(false);
+          setIsFreeLimitReached(false);
+          setCheckingAuth(false);
+          return;
+        }
+
+        // Free plan: allow 1 bot maximum
+        setIsFreeUser(true);
+        let projectCount = 0;
+        if (projectsRes.ok) {
+          const projectsData = await projectsRes.json();
+          const projectList = Array.isArray(projectsData)
+            ? projectsData
+            : projectsData?.projects || projectsData?.data || [];
+          projectCount = projectList.length;
+        }
+
+        if (projectCount >= 1) {
+          setIsFreeLimitReached(true);
+        }
+
+        setCheckingAuth(false);
       } catch (err) {
         console.error('Failed to verify subscription status:', err);
         router.replace('/#pricing');
       }
     }
-    verifyPaidStatus();
+    verifyAccessAndQuota();
   }, [router]);
 
   const handleCustomIconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -171,7 +201,40 @@ export default function NewProjectPage() {
     return (
       <div className="min-h-screen bg-[#07060a] text-white flex flex-col items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-violet-500 mb-3" />
-        <p className="text-xs text-white/50">Checking subscription status...</p>
+        <p className="text-xs text-white/50">Checking plan &amp; bot quota...</p>
+      </div>
+    );
+  }
+
+  if (isFreeLimitReached) {
+    return (
+      <div className="min-h-screen w-full bg-[#07060a] text-white flex flex-col items-center justify-center p-4 md:p-8 relative overflow-hidden">
+        <div className="hidden md:block absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-violet-600/15 blur-[140px] rounded-full pointer-events-none" />
+
+        <div className="w-full max-w-md bg-white/[0.03] border border-white/10 rounded-3xl p-8 text-center relative z-10 shadow-2xl">
+          <div className="w-12 h-12 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center mx-auto mb-4">
+            <Lock className="h-5 w-5 text-violet-400" />
+          </div>
+          <h1 className="text-xl font-bold mb-2">Free Plan Limit Reached (1/1 Bot)</h1>
+          <p className="text-xs text-white/60 leading-relaxed mb-6">
+            Your Free plan includes 1 active AI chatbot and 50 AI replies/month. Upgrade to Starter, Pro, or Scale with a 7-day free trial to create more chatbots and unlock unlimited features.
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <Link
+              href="/#pricing"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-3 text-sm font-medium text-white shadow-lg shadow-violet-500/20 hover:opacity-90 transition"
+            >
+              <span>Start 7-Day Free Trial</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/dashboard"
+              className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-medium text-white/75 hover:bg-white/10 transition"
+            >
+              ← {t('backToDashboard')}
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -188,9 +251,16 @@ export default function NewProjectPage() {
       </Link>
 
       <div className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-3xl p-6 md:p-10 md:backdrop-blur-xl relative z-10 shadow-2xl mt-10 md:mt-0">
-        <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300 mx-auto mb-4">
-          <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
-          <span>AI Assistant Setup</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300">
+            <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
+            <span>AI Assistant Setup</span>
+          </div>
+          {isFreeUser && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+              <span>Free Plan • 1/1 Bot Included</span>
+            </div>
+          )}
         </div>
 
         <h1 className="text-2xl font-bold text-center mb-2 bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">

@@ -69,6 +69,7 @@ export default function DashboardPage() {
   );
 
   const cleanAddProjectLabel = t('dashAddProject').replace(/^\+\s*/, '');
+  const canCreateBot = isPaid || projects.length === 0;
 
   return (
     <div className="relative min-h-screen bg-[#07060a] text-white flex flex-col overflow-x-hidden">
@@ -162,7 +163,7 @@ export default function DashboardPage() {
 
             {/* Right: CTA + User Avatar + Mobile Toggle */}
             <div className="flex items-center gap-2.5 sm:gap-3">
-              {isPaid ? (
+              {canCreateBot ? (
                 <Link
                   href="/projects/new"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/20 shadow-lg shadow-violet-500/25 hover:opacity-90 transition"
@@ -282,26 +283,22 @@ export default function DashboardPage() {
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
               <div className="flex items-center justify-between text-xs text-white/50">
                 <span>Plan Status</span>
-                {isPaid ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                ) : (
-                  <Lock className="h-4 w-4 text-amber-400" />
-                )}
+                <CheckCircle2 className={`h-4 w-4 ${isPaid ? 'text-emerald-400' : 'text-violet-400'}`} />
               </div>
               <div className="mt-2 flex items-center gap-2">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                     isPaid
                       ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                      : 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isPaid ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                      isPaid ? 'bg-emerald-400 animate-pulse' : 'bg-violet-400'
                     }`}
                   />
-                  {isPaid ? 'Active Subscription' : 'Inactive / Free'}
+                  {isPaid ? 'Active Subscription' : 'Free Plan (1 Bot • 50/mo)'}
                 </span>
               </div>
             </div>
@@ -313,35 +310,35 @@ export default function DashboardPage() {
                 <Zap className="h-4 w-4 text-fuchsia-400" />
               </div>
               <Link
-                href={isPaid ? '/projects/new' : '/#pricing'}
+                href={canCreateBot ? '/projects/new' : '/#pricing'}
                 className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-300 hover:text-white transition"
               >
-                <span>{isPaid ? 'Deploy a new AI bot' : 'Start 7-day free trial'}</span>
+                <span>{canCreateBot ? 'Deploy a new AI bot' : 'Upgrade for more bots'}</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
         )}
 
-        {/* Subscription Warning Banner */}
-        {!loading && !isPaid && (
-          <div className="mb-8 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-rose-500/5 to-transparent p-6 md:backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Free Plan Upgrade Banner (only shown once Free user already used their 1 free bot) */}
+        {!loading && !isPaid && projects.length >= 1 && (
+          <div className="mb-8 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent p-6 md:backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 text-center sm:text-left">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30">
                 <Lock className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="font-semibold text-amber-200 text-base">
-                  {t('dashSubNotActiveTitle')}
+                <h3 className="font-semibold text-white text-base">
+                  Free Plan Limit Reached (1/1 Bot • 50 AI replies/mo)
                 </h3>
-                <p className="text-xs text-amber-200/75 mt-1">
-                  {t('dashSubNotActiveDesc')}
+                <p className="text-xs text-white/65 mt-1">
+                  Start a 7-day free trial on Starter, Pro, or Scale to deploy more bots and unlock higher message limits.
                 </p>
               </div>
             </div>
             <Link
               href="/#pricing"
-              className="whitespace-nowrap rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-black hover:bg-amber-400 transition shadow-lg shadow-amber-500/20"
+              className="whitespace-nowrap rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-xs font-bold text-white hover:opacity-90 transition shadow-lg shadow-violet-500/20"
             >
               {t('dashActivateBtn')}
             </Link>
@@ -363,23 +360,13 @@ export default function DashboardPage() {
               {t('dashNoProjectsDesc')}
             </p>
 
-            {isPaid ? (
-              <Link
-                href="/projects/new"
-                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-xs font-semibold text-white shadow-lg shadow-violet-500/25 hover:opacity-90 transition"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{cleanAddProjectLabel}</span>
-              </Link>
-            ) : (
-              <Link
-                href="/#pricing"
-                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-5 py-3 text-xs font-semibold text-white shadow-lg shadow-rose-500/20 hover:opacity-90 transition"
-              >
-                <CreditCard className="h-4 w-4" />
-                <span>{t('dashActivateTrialBtn')}</span>
-              </Link>
-            )}
+            <Link
+              href="/projects/new"
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-xs font-semibold text-white shadow-lg shadow-violet-500/25 hover:opacity-90 transition"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{cleanAddProjectLabel}</span>
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -424,7 +411,7 @@ export default function DashboardPage() {
             ))}
 
             {/* Quick Create Ghost Card */}
-            {isPaid && (
+            {canCreateBot && (
               <Link
                 href="/projects/new"
                 className="group flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.015] p-6 text-center transition hover:border-violet-400/40 hover:bg-violet-500/[0.05] min-h-[175px]"

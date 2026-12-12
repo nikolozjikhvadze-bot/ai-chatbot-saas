@@ -32,10 +32,10 @@ async function getUserDetails(clerkUserId: string): Promise<{ dbUserId: string; 
     .maybeSingle();
 
   if (userByClerk) {
-    return { 
-      dbUserId: userByClerk.id, 
-      isPaid: Boolean(userByClerk.is_paid), 
-      plan: userByClerk.plan || 'free' 
+    return {
+      dbUserId: userByClerk.id,
+      isPaid: Boolean(userByClerk.is_paid),
+      plan: (userByClerk.plan || "free").toLowerCase().trim(),
     };
   }
 
@@ -53,39 +53,38 @@ async function getUserDetails(clerkUserId: string): Promise<{ dbUserId: string; 
       if (!userByEmail.clerk_id) {
         await supabaseAdmin.from("users").update({ clerk_id: clerkUserId }).eq("id", userByEmail.id);
       }
-      return { 
-        dbUserId: userByEmail.id, 
-        isPaid: Boolean(userByEmail.is_paid), 
-        plan: userByEmail.plan || 'free' 
+      return {
+        dbUserId: userByEmail.id,
+        isPaid: Boolean(userByEmail.is_paid),
+        plan: (userByEmail.plan || "free").toLowerCase().trim(),
       };
     }
   }
 
   const { data: newUser, error: createErr } = await supabaseAdmin
     .from("users")
-    .insert({ 
-      clerk_id: clerkUserId, 
-      email: primaryEmail || `${clerkUserId}@placeholder.com`, 
+    .insert({
+      clerk_id: clerkUserId,
+      email: primaryEmail || `${clerkUserId}@placeholder.com`,
       is_paid: false,
-      plan: 'free'
+      plan: "free",
     })
     .select("id, is_paid, plan")
     .single();
 
   if (createErr || !newUser) return null;
-  return { 
-    dbUserId: newUser.id, 
-    isPaid: Boolean(newUser.is_paid), 
-    plan: newUser.plan || 'free' 
+  return {
+    dbUserId: newUser.id,
+    isPaid: Boolean(newUser.is_paid),
+    plan: (newUser.plan || "free").toLowerCase().trim(),
   };
 }
 
-/** ამოწმებს paywall-ს და პაკეტის ლიმიტებს ახალი ბოტის შექმნამდე. */
+/** ამოწმებს პაკეტის ლიმიტებს (მათ შორის Free გეგმის 1 ბოტს) ახალი ბოტის შექმნამდე. */
 export async function requirePaidDbUserId(clerkUserId: string): Promise<string> {
   const details = await getUserDetails(clerkUserId);
   if (!details) throw new Error("მომხმარებელი users ბაზაში ვერ მოიძებნა და ვერც შეიქმნა.");
-  if (!details.isPaid) throw new NotPaidError();
-  
+
   // აქ ვამოწმებთ უკვე რამდენი ბოტი აქვს შექმნილი მომხმარებელს
   const { count, error: countError } = await supabaseAdmin
     .from("bots")
@@ -99,13 +98,19 @@ export async function requirePaidDbUserId(clerkUserId: string): Promise<string> 
   const currentBotsCount = count || 0;
 
   // ვამოწმებთ ლიმიტებს პაკეტების მიხედვით:
+  // - free (!isPaid ან plan === 'free'): მაქსიმუმ 1 ბოტი
   // - starter: მაქსიმუმ 1 ბოტი
   // - pro: მაქსიმუმ 3 ბოტი
   // - scale: ულიმიტო
-  if (details.plan === 'starter' && currentBotsCount >= 1) {
+  if ((!details.isPaid || details.plan === "free") && currentBotsCount >= 1) {
+    throw new LimitExceededError(
+      "Free პაკეტი იძლევა მხოლოდ 1 უფასო ბოტის შექმნის უფლებას. დამატებითი ბოტებისთვის გაააქტიურეთ Starter, Pro ან Scale პაკეტი (7-დღიანი უფასო ტრიალით)."
+    );
+  }
+  if (details.plan === "starter" && currentBotsCount >= 1) {
     throw new LimitExceededError("თქვენი Starter პაკეტი იძლევა მხოლოდ 1 ბოტის შექმნის უფლებას.");
   }
-  if (details.plan === 'pro' && currentBotsCount >= 3) {
+  if (details.plan === "pro" && currentBotsCount >= 3) {
     throw new LimitExceededError("თქვენი Pro პაკეტი იძლევა მაქსიმუმ 3 ბოტის შექმნის უფლებას.");
   }
 

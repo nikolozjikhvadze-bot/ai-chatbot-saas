@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Check, Sparkles, ArrowRight, ShieldCheck, Settings } from 'lucide-react';
 import { useTranslation } from '@/context/LanguageContext';
@@ -16,6 +17,34 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
 
   const plans = [
     {
+      id: 'free',
+      name: language === 'geo' ? 'უფასო' : 'Free',
+      priceMonthly: '$0',
+      priceAnnual: '$0',
+      desc:
+        language === 'geo'
+          ? 'დაიწყეთ უფასოდ, ბარათის გარეშე'
+          : 'Start free, no credit card required',
+      features:
+        language === 'geo'
+          ? [
+              '1 AI ჩატბოტი',
+              '50 AI პასუხი თვეში',
+              '1-ხაზიანი კოდით ჩასმა',
+              'Powered by YourBot ბეჯი',
+            ]
+          : [
+              '1 AI Chatbot',
+              '50 AI replies / month',
+              '1-line website embed',
+              'Powered by YourBot badge',
+            ],
+      popular: false,
+      isFree: true,
+      trialDays: 0,
+      ctaLink: '/dashboard',
+    },
+    {
       id: 'starter',
       name: t('planStarterTitle'),
       priceMonthly: '$29',
@@ -28,6 +57,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
         t('featureStarter4'),
       ],
       popular: false,
+      isFree: false,
       trialDays: 7,
       ctaLink: 'https://whop.com/yourbot/yourbot-starter/',
     },
@@ -44,6 +74,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
         t('featurePro5'),
       ],
       popular: true,
+      isFree: false,
       trialDays: 7,
       ctaLink: 'https://whop.com/yourbot/yourbot-pro-plan/',
     },
@@ -59,6 +90,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
         t('featureScale3'),
       ],
       popular: false,
+      isFree: false,
       trialDays: 7,
       ctaLink: 'https://whop.com/yourbot/yourbot-scale/',
     },
@@ -74,7 +106,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
         <div className="absolute bottom-10 right-10 h-[250px] w-[400px] rounded-full bg-fuchsia-500/10 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl">
+      <div className="relative z-10 mx-auto w-full max-w-7xl">
         <div className="text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/35 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-300 sm:px-4 sm:py-1.5">
             <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
@@ -116,10 +148,10 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
           </div>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 items-stretch">
           {plans.map((plan, index) => {
             const isCurrentPlan =
-              isPaid && (normalizedActivePlan ? normalizedActivePlan === plan.id : plan.id === 'starter');
+              isPaid && !plan.isFree && (normalizedActivePlan ? normalizedActivePlan === plan.id : plan.id === 'starter');
 
             return (
               <div
@@ -160,7 +192,13 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                       {isAnnual ? plan.priceAnnual : plan.priceMonthly}
                     </span>
                     <span className="text-xs text-white/50">
-                      {isAnnual ? t('pricingPerYear') : t('pricingPerMonth')}
+                      {plan.isFree
+                        ? language === 'geo'
+                          ? '/ თვე'
+                          : '/ month'
+                        : isAnnual
+                          ? t('pricingPerYear')
+                          : t('pricingPerMonth')}
                     </span>
                   </div>
 
@@ -168,6 +206,13 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                     <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
                       <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                       <span>{t('pricingActiveSub')}</span>
+                    </div>
+                  ) : plan.isFree ? (
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/80">
+                      <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                      <span>
+                        {language === 'geo' ? 'უფასოდ • ბარათის გარეშე' : 'Free forever • No card'}
+                      </span>
                     </div>
                   ) : (
                     <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-violet-500/10 border border-violet-500/30 px-2.5 py-1 text-[11px] font-medium text-violet-200">
@@ -199,54 +244,72 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                 </div>
 
                 <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-col gap-2">
-                  <a
-                    href={isCurrentPlan ? manageSubscriptionLink : plan.ctaLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 ${
-                      isCurrentPlan
-                        ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40'
-                        : plan.popular
-                          ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 shadow-lg shadow-violet-500/30'
-                          : 'bg-white/10 hover:bg-white/20'
-                    }`}
-                  >
-                    <span
-                      className={`flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold transition duration-300 ${
+                  {plan.isFree ? (
+                    <Link
+                      href={plan.ctaLink}
+                      className="group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 bg-white/15 hover:bg-white/25"
+                    >
+                      <span className="flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold">
+                        {language === 'geo' ? 'უფასოდ დაწყება' : 'Start Free'}
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                      </span>
+                    </Link>
+                  ) : (
+                    <a
+                      href={isCurrentPlan ? manageSubscriptionLink : plan.ctaLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 ${
                         isCurrentPlan
-                          ? 'bg-[#0d0c14]/80 group-hover/btn:bg-transparent'
+                          ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40'
                           : plan.popular
-                            ? 'bg-[#0d0c14]/75 group-hover/btn:bg-transparent'
-                            : 'bg-transparent'
+                            ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 shadow-lg shadow-violet-500/30'
+                            : 'bg-white/10 hover:bg-white/20'
                       }`}
                     >
-                      {isCurrentPlan ? (
-                        <>
-                          <Settings className="h-3.5 w-3.5 text-emerald-400 transition-transform duration-300 group-hover/btn:rotate-45" />
-                          <span className="text-emerald-300">
-                            {t('pricingManageSub') !== 'pricingManageSub'
-                              ? t('pricingManageSub')
-                              : language === 'geo'
-                                ? 'გამოწერის მართვა / გაუქმება'
-                                : 'Manage / Cancel Subscription'}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          {isPaid
-                            ? language === 'geo'
-                              ? `${plan.name}-ზე გადასვლა`
-                              : `Switch to ${plan.name}`
-                            : t('pricingCtaFreeTrial')}
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
-                        </>
-                      )}
-                    </span>
-                  </a>
+                      <span
+                        className={`flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold transition duration-300 ${
+                          isCurrentPlan
+                            ? 'bg-[#0d0c14]/80 group-hover/btn:bg-transparent'
+                            : plan.popular
+                              ? 'bg-[#0d0c14]/75 group-hover/btn:bg-transparent'
+                              : 'bg-transparent'
+                        }`}
+                      >
+                        {isCurrentPlan ? (
+                          <>
+                            <Settings className="h-3.5 w-3.5 text-emerald-400 transition-transform duration-300 group-hover/btn:rotate-45" />
+                            <span className="text-emerald-300">
+                              {t('pricingManageSub') !== 'pricingManageSub'
+                                ? t('pricingManageSub')
+                                : language === 'geo'
+                                  ? 'გამოწერის მართვა / გაუქმება'
+                                  : 'Manage / Cancel Subscription'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {isPaid
+                              ? language === 'geo'
+                                ? `${plan.name}-ზე გადასვლა`
+                                : `Switch to ${plan.name}`
+                              : t('pricingCtaFreeTrial')}
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                          </>
+                        )}
+                      </span>
+                    </a>
+                  )}
 
                   <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/45 pt-1">
                     <ShieldCheck className="h-3 w-3 text-violet-400" />
-                    <span>{t('whopSecurePayment')}</span>
+                    <span>
+                      {plan.isFree
+                        ? language === 'geo'
+                          ? 'ბარათი არ არის საჭირო'
+                          : 'No credit card required'
+                        : t('whopSecurePayment')}
+                    </span>
                   </div>
                 </div>
               </div>
