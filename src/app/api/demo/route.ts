@@ -5,14 +5,18 @@ import { checkRateLimits, getClientIp, rateLimitResponse } from "@/lib/rate-limi
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-function extractReadableText(html: string): { title: string; text: string } {
+function extractReadableText(html: string): { title: string; text: string; themeColor: string | null } {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const metaDescMatch = html.match(
     /<meta[^>]*name=["']description["'][^>]*content=["']([\s\S]*?)["'][^>]*>/i
   );
+  const themeColorMatch = html.match(
+    /<meta[^>]*name=["']theme-color["'][^>]*content=["'](#[0-9A-Fa-f]{3,6})["'][^>]*>/i
+  );
 
   const title = titleMatch?.[1]?.replace(/\s+/g, " ").trim() || "Your Website";
   const desc = metaDescMatch?.[1]?.replace(/\s+/g, " ").trim() || "";
+  const themeColor = themeColorMatch?.[1] || null;
 
   const cleaned = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -27,23 +31,43 @@ function extractReadableText(html: string): { title: string; text: string } {
     .trim()
     .slice(0, 12000);
 
-  return { title, text };
+  return { title, text, themeColor };
+}
+
+function isPrivateOrBlockedHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host.startsWith("127.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    host.startsWith("169.254.") ||
+    host.startsWith("fe80:") ||
+    host.startsWith("fc00:") ||
+    host.startsWith("fd") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return true;
+  }
+
+  // Block 172.16.0.0 - 172.31.255.255
+  const match172 = host.match(/^172\.(\d+)\./);
+  if (match172) {
+    const secondOctet = Number(match172[1]);
+    if (secondOctet >= 16 && secondOctet <= 31) return true;
+  }
+
+  return false;
 }
 
 function isSafePublicUrl(raw: string): URL | null {
   try {
     const u = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-    const host = u.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host.startsWith("127.") ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.endsWith(".local")
-    ) {
-      return null;
-    }
+    if (isPrivateOrBlockedHost(u.hostname)) return null;
     return u;
   } catch {
     return null;
@@ -76,9 +100,18 @@ export async function POST(req: NextRequest) {
       try {
         const res = await fetch(parsedUrl.toString(), {
           headers: { "User-Agent": "Mozilla/5.0 (compatible; YourBotDemo/1.0)" },
+          redirect: "follow",
           signal: controller.signal,
         });
         clearTimeout(timeout);
+
+        // Ensure final redirected URL is also public
+        if (res.url && !isSafePublicUrl(res.url)) {
+          return NextResponse.json(
+            { error: "Blocked redirect to non-public address." },
+            { status: 400 }
+          );
+        }
 
         if (!res.ok) {
           return NextResponse.json(
@@ -88,7 +121,7 @@ export async function POST(req: NextRequest) {
         }
 
         const html = await res.text();
-        const { title, text } = extractReadableText(html);
+        const { title, text, themeColor } = extractReadableText(html);
 
         if (text.length < 40) {
           return NextResponse.json(
@@ -101,6 +134,7 @@ export async function POST(req: NextRequest) {
           success: true,
           siteTitle: title.slice(0, 60),
           siteUrl: parsedUrl.hostname,
+          themeColor,
           siteContext: text,
         });
       } catch {

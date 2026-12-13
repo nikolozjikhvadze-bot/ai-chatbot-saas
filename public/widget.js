@@ -40,6 +40,7 @@
   var isOpen = false;
   var isTyping = false;
   var hasInteracted = false;
+  var isLeadMode = false;
   var messages = [];
 
   fetch(origin + '/api/widget/' + encodeURIComponent(botId))
@@ -114,7 +115,9 @@
       '.yb-icon-btn{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.7);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s ease;}' +
       '.yb-icon-btn:hover{background:rgba(255,255,255,0.14);color:#fff;}' +
       '.yb-input-wrap{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:5px 5px 5px 12px;transition:border-color .2s ease,box-shadow .2s ease;}' +
-      '.yb-input-wrap:focus-within{border-color:' + accent + ';box-shadow:0 0 0 3px ' + accent + '26;}';
+      '.yb-input-wrap:focus-within{border-color:' + accent + ';box-shadow:0 0 0 3px ' + accent + '26;}' +
+      '.yb-lead-field{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 11px;font-size:12.5px;color:#fff;outline:none;transition:border-color .2s ease;}' +
+      '.yb-lead-field:focus{border-color:' + accent + ';}';
     document.head.appendChild(styleEl);
 
     var root = document.createElement('div');
@@ -347,7 +350,7 @@
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>';
     resetBtn.onclick = function () {
       messages = [{ role: 'assistant', content: config.welcome_message, time: formatTime(new Date()) }];
-      quickBar.style.display = 'flex';
+      if (!isLeadMode) quickBar.style.display = 'flex';
       renderMessages();
     };
 
@@ -427,6 +430,53 @@
     sendBtn.innerHTML =
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
 
+    // Fallback Lead Capture Form (shown automatically when monthly AI limit is reached)
+    var leadForm = document.createElement('form');
+    leadForm.style.display = 'none';
+    leadForm.style.flexDirection = 'column';
+    leadForm.style.gap = '8px';
+
+    var leadTitle = document.createElement('div');
+    leadTitle.style.fontSize = '11.5px';
+    leadTitle.style.fontWeight = '600';
+    leadTitle.style.color = '#e9d5ff';
+    leadTitle.textContent = 'Leave your contact & we will reply shortly:';
+
+    var leadName = document.createElement('input');
+    leadName.type = 'text';
+    leadName.required = true;
+    leadName.placeholder = 'Your name';
+    leadName.className = 'yb-lead-field';
+
+    var leadContact = document.createElement('input');
+    leadContact.type = 'text';
+    leadContact.required = true;
+    leadContact.placeholder = 'Phone or Email';
+    leadContact.className = 'yb-lead-field';
+
+    var leadNote = document.createElement('input');
+    leadNote.type = 'text';
+    leadNote.placeholder = 'Your question';
+    leadNote.className = 'yb-lead-field';
+
+    var leadSubmit = document.createElement('button');
+    leadSubmit.type = 'submit';
+    leadSubmit.textContent = 'Send Message';
+    leadSubmit.style.background = 'linear-gradient(135deg, ' + accent + ', ' + accent + 'cc)';
+    leadSubmit.style.color = '#ffffff';
+    leadSubmit.style.border = 'none';
+    leadSubmit.style.borderRadius = '10px';
+    leadSubmit.style.padding = '9px 12px';
+    leadSubmit.style.fontSize = '12.5px';
+    leadSubmit.style.fontWeight = '600';
+    leadSubmit.style.cursor = 'pointer';
+
+    leadForm.appendChild(leadTitle);
+    leadForm.appendChild(leadName);
+    leadForm.appendChild(leadContact);
+    leadForm.appendChild(leadNote);
+    leadForm.appendChild(leadSubmit);
+
     var powered = document.createElement('div');
     powered.style.textAlign = 'center';
     powered.style.marginTop = '8px';
@@ -438,6 +488,7 @@
     form.appendChild(input);
     form.appendChild(sendBtn);
     footerWrap.appendChild(form);
+    footerWrap.appendChild(leadForm);
     footerWrap.appendChild(powered);
 
     box.appendChild(hairline);
@@ -449,6 +500,75 @@
     root.appendChild(box);
     root.appendChild(launcherWrap);
     document.body.appendChild(root);
+
+    function activateLeadFallback(prefillNote) {
+      isLeadMode = true;
+      quickBar.style.display = 'none';
+      form.style.display = 'none';
+      leadForm.style.display = 'flex';
+      if (prefillNote && !leadNote.value) {
+        leadNote.value = prefillNote;
+      }
+      messages.push({
+        role: 'assistant',
+        content: 'Our AI assistant is temporarily offline. Leave your contact below and our team will reply right away!',
+        time: formatTime(new Date()),
+      });
+      renderMessages();
+    }
+
+    leadForm.onsubmit = function (e) {
+      e.preventDefault();
+      var nameVal = leadName.value.trim();
+      var contactVal = leadContact.value.trim();
+      var noteVal = leadNote.value.trim();
+      if (!nameVal || !contactVal) return;
+
+      leadSubmit.disabled = true;
+      leadSubmit.textContent = 'Sending...';
+
+      fetch(origin + '/api/lead/' + encodeURIComponent(botId), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: nameVal,
+          contact: contactVal,
+          note: noteVal,
+          visitorId: visitorId,
+        }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          leadSubmit.disabled = false;
+          leadSubmit.textContent = 'Send Message';
+          if (data && data.success) {
+            leadForm.style.display = 'none';
+            messages.push({
+              role: 'assistant',
+              content: 'Thank you, ' + nameVal + '! Your message has been sent to our team.',
+              time: formatTime(new Date()),
+            });
+            renderMessages();
+          } else {
+            messages.push({
+              role: 'assistant',
+              content: (data && data.error) || 'Could not send message. Please check your details.',
+              time: formatTime(new Date()),
+            });
+            renderMessages();
+          }
+        })
+        .catch(function () {
+          leadSubmit.disabled = false;
+          leadSubmit.textContent = 'Send Message';
+          messages.push({
+            role: 'assistant',
+            content: 'Connection error. Please try again.',
+            time: formatTime(new Date()),
+          });
+          renderMessages();
+        });
+    };
 
     function renderMessages() {
       msgList.innerHTML = '';
@@ -530,7 +650,7 @@
         box.style.opacity = '1';
         box.style.transform = 'translateY(0) scale(1)';
         box.style.pointerEvents = 'auto';
-        setTimeout(function () { input.focus(); }, 180);
+        if (!isLeadMode) setTimeout(function () { input.focus(); }, 180);
       } else {
         box.style.opacity = '0';
         box.style.transform = 'translateY(14px) scale(0.96)';
@@ -563,6 +683,10 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
           isTyping = false;
+          if (data && data.limitReached) {
+            activateLeadFallback(text);
+            return;
+          }
           var reply = data.reply || data.error || 'Sorry, I could not process that.';
           messages.push({ role: 'assistant', content: reply, time: formatTime(new Date()) });
           renderMessages();
@@ -581,7 +705,7 @@
     form.onsubmit = function (e) {
       e.preventDefault();
       var text = input.value.trim();
-      if (!text || isTyping) return;
+      if (!text || isTyping || isLeadMode) return;
       input.value = '';
       quickBar.style.display = 'none';
       sendMessage(text);
