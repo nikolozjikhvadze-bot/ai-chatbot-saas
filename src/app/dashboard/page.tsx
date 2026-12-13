@@ -20,12 +20,14 @@ import {
   Zap,
   Menu,
   X,
+  AlertTriangle,
 } from 'lucide-react';
 import TrialSuccessModal from '@/components/TrialSuccessModal';
 
 interface Project {
   id: string;
   title: string;
+  bot_id?: string;
   created_at: string;
 }
 
@@ -33,6 +35,8 @@ export default function DashboardPage() {
   const { t } = useTranslation();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isPaid, setIsPaid] = useState<boolean>(false);
+  const [monthlyReplies, setMonthlyReplies] = useState<number>(0);
+  const [monthlyReplyLimit, setMonthlyReplyLimit] = useState<number | null>(50);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [scrolled, setScrolled] = useState(false);
@@ -54,6 +58,10 @@ export default function DashboardPage() {
         if (data.success) {
           if (data.projects) setProjects(data.projects);
           setIsPaid(Boolean(data.isPaid));
+          setMonthlyReplies(typeof data.monthlyReplies === 'number' ? data.monthlyReplies : 0);
+          setMonthlyReplyLimit(
+            typeof data.monthlyReplyLimit === 'number' ? data.monthlyReplyLimit : null
+          );
         }
       } catch (err) {
         console.error('Error fetching dashboard data:', err);
@@ -70,6 +78,11 @@ export default function DashboardPage() {
 
   const cleanAddProjectLabel = t('dashAddProject').replace(/^\+\s*/, '');
   const canCreateBot = isPaid || projects.length === 0;
+
+  const limit = monthlyReplyLimit || 50;
+  const usagePercent = Math.min(100, Math.round((monthlyReplies / limit) * 100));
+  const isNearLimit = !isPaid && usagePercent >= 80 && usagePercent < 100;
+  const isAtLimit = !isPaid && monthlyReplies >= limit;
 
   return (
     <div className="relative min-h-screen bg-[#07060a] text-white flex flex-col overflow-x-hidden">
@@ -267,7 +280,7 @@ export default function DashboardPage() {
 
         {/* KPI Summary Strip */}
         {!loading && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e0c18]/90 md:bg-[#0e0c18]/80 p-5 md:backdrop-blur-xl">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
               <div className="flex items-center justify-between text-xs text-white/50">
@@ -320,19 +333,89 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Free Plan Upgrade Banner (only shown once Free user already used their 1 free bot) */}
-        {!loading && !isPaid && projects.length >= 1 && (
-          <div className="mb-8 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent p-6 md:backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Free Plan Monthly AI Replies Progress Meter */}
+        {!loading && !isPaid && (
+          <div className="mb-6 rounded-2xl border border-white/10 bg-[#0e0c18]/90 p-5 md:backdrop-blur-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-white/80">
+                {isAtLimit || isNearLimit ? (
+                  <AlertTriangle
+                    className={`h-4 w-4 ${isAtLimit ? 'text-rose-400' : 'text-amber-400'}`}
+                  />
+                ) : (
+                  <Sparkles className="h-4 w-4 text-violet-400" />
+                )}
+                <span>Monthly Free AI Replies</span>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                <span className="font-mono font-semibold text-white">
+                  {monthlyReplies} / {limit}
+                </span>
+                <span className="text-white/45">({usagePercent}%)</span>
+              </div>
+            </div>
+
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isAtLimit
+                    ? 'bg-gradient-to-r from-rose-500 to-orange-500'
+                    : isNearLimit
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                    : 'bg-gradient-to-r from-violet-500 to-fuchsia-500'
+                }`}
+                style={{ width: `${usagePercent}%` }}
+              />
+            </div>
+
+            <div className="mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-white/55">
+              <span>
+                {isAtLimit
+                  ? 'You reached your 50 free replies for this month. Upgrade to keep your bot replying 24/7.'
+                  : isNearLimit
+                  ? 'You are close to your 50-reply monthly limit. Start a 7-day free trial anytime.'
+                  : 'Resets automatically on the 1st of every month.'}
+              </span>
+              {(isNearLimit || isAtLimit) && (
+                <Link
+                  href="/#pricing"
+                  className="inline-flex items-center gap-1 font-semibold text-violet-300 hover:text-white transition whitespace-nowrap"
+                >
+                  <span>Start 7-day free trial</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Automatic Upgrade Banner (Shown when 50/50 replies reached OR Free user already used their 1 bot) */}
+        {!loading && !isPaid && (isAtLimit || projects.length >= 1) && (
+          <div
+            className={`mb-8 rounded-2xl border p-6 md:backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4 ${
+              isAtLimit
+                ? 'border-rose-500/40 bg-gradient-to-r from-rose-500/15 via-orange-500/10 to-transparent'
+                : 'border-violet-500/30 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent'
+            }`}
+          >
             <div className="flex items-center gap-4 text-center sm:text-left">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30">
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
+                  isAtLimit
+                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                    : 'bg-violet-500/20 text-violet-300 border-violet-500/30'
+                }`}
+              >
                 <Lock className="h-6 w-6" />
               </div>
               <div>
                 <h3 className="font-semibold text-white text-base">
-                  Free Plan Limit Reached (1/1 Bot • 50 AI replies/mo)
+                  {isAtLimit
+                    ? `Monthly Free Limit Reached (${monthlyReplies}/${limit} AI replies)`
+                    : 'Free Plan Limit Reached (1/1 Bot • 50 AI replies/mo)'}
                 </h3>
                 <p className="text-xs text-white/65 mt-1">
-                  Start a 7-day free trial on Starter, Pro, or Scale to deploy more bots and unlock higher message limits.
+                  Start a 7-day free trial on Starter ($29/mo), Pro ($69/mo), or Scale ($139/mo) to unlock more bots and higher monthly reply limits.
                 </p>
               </div>
             </div>

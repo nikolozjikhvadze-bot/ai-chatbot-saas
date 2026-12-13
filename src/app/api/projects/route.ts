@@ -8,6 +8,8 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
 
+const FREE_MONTHLY_MESSAGE_LIMIT = 50;
+
 export async function GET() {
   try {
     const { userId } = await auth();
@@ -23,7 +25,7 @@ export async function GET() {
     // 1. იღებს მომხმარებლის პროექტების სიას
     const { data: projects, error: projectsError } = await supabaseAdmin
       .from("projects")
-      .select("id, title, created_at")
+      .select("id, title, bot_id, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
@@ -31,7 +33,7 @@ export async function GET() {
       return NextResponse.json({ error: projectsError.message }, { status: 500 });
     }
 
-    // 2. ვამოწმებთ და ვქაჩავთ იუზერის სტატუსს ზუსტად ისე, როგორც /api/user/status-შია
+    // 2. ვამოწმებთ და ვქაჩავთ იუზერის სტატუსს
     let { data: userData, error: userError } = await supabaseAdmin
       .from("users")
       .select("*")
@@ -42,7 +44,7 @@ export async function GET() {
       console.error("LOG - Database select error in projects API:", userError);
     }
 
-    // თუ ბაზაში არ ჰყავს, ვარეგისტრირებთ ავტომატურად (როგორც /api/user/status აკეთებს)
+    // თუ ბაზაში არ ჰყავს, ვარეგისტრირებთ ავტომატურად
     if (!userData) {
       const clerkUser = await currentUser();
       const userEmail = clerkUser?.emailAddresses[0]?.emailAddress || null;
@@ -70,12 +72,33 @@ export async function GET() {
 
     const isPaid = Boolean(userData?.is_paid);
 
-    return NextResponse.json({ 
-      success: true, 
-      projects: projects || [], 
-      isPaid: isPaid 
-    });
+    // 3. მიმდინარე თვის AI პასუხების რაოდენობა
+    let monthlyReplies = 0;
+    const botIds = (projects || []).map((p) => p.bot_id).filter(Boolean);
 
+    if (botIds.length > 0) {
+      const now = new Date();
+      const monthStart = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+      ).toISOString();
+
+      const { count } = await supabaseAdmin
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .in("bot_id", botIds)
+        .eq("role", "assistant")
+        .gte("created_at", monthStart);
+
+      monthlyReplies = count || 0;
+    }
+
+    return NextResponse.json({
+      success: true,
+      projects: projects || [],
+      isPaid,
+      monthlyReplies,
+      monthlyReplyLimit: isPaid ? null : FREE_MONTHLY_MESSAGE_LIMIT,
+    });
   } catch (err: any) {
     console.error("LOG - Projects API Error:", err);
     return NextResponse.json({ error: err.message || "სერვერის შეცდომა" }, { status: 500 });

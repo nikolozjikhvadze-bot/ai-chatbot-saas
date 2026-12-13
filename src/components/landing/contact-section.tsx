@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import {
   Mail,
   Phone,
@@ -16,7 +16,13 @@ import { useTranslation } from '@/context/LanguageContext';
 
 export default function ContactSection() {
   const { t } = useTranslation();
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    message: '',
+    website: '', // Honeypot field
+  });
+  const formStartedAt = useRef<number>(Date.now());
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error' | null; message: string }>({
     type: null,
@@ -49,12 +55,16 @@ export default function ContactSection() {
     setLoading(true);
     setStatus({ type: null, message: '' });
 
-    const res = await sendEmailAction(formData);
+    const res = await sendEmailAction({
+      ...formData,
+      startedAt: formStartedAt.current,
+    });
 
     setLoading(false);
     if (res.success) {
       setStatus({ type: 'success', message: t('contactSuccess') });
-      setFormData({ name: '', email: '', message: '' });
+      setFormData({ name: '', email: '', message: '', website: '' });
+      formStartedAt.current = Date.now();
     } else {
       setStatus({ type: 'error', message: res.error || t('contactError') });
     }
@@ -144,7 +154,24 @@ export default function ContactSection() {
           <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0e0c18] p-6 sm:p-8 md:backdrop-blur-xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] lg:col-span-7">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
 
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+            <form onSubmit={handleSubmit} className="relative space-y-4 sm:space-y-5">
+              {/* Honeypot trap for automated bots */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+              >
+                <label htmlFor="contact-website-field">Website</label>
+                <input
+                  id="contact-website-field"
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.website}
+                  onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                />
+              </div>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <label className="block text-xs font-medium text-white/65">
