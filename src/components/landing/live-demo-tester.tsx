@@ -21,6 +21,8 @@ export default function LiveDemoTester() {
   const [error, setError] = useState('');
 
   const [siteTitle, setSiteTitle] = useState('YourBot Live Demo');
+  const [analyzedHost, setAnalyzedHost] = useState('');
+  const [themeColor, setThemeColor] = useState<string | null>(null);
   const [siteContext, setSiteContext] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
@@ -62,12 +64,32 @@ export default function LiveDemoTester() {
         return;
       }
 
-      setSiteTitle(data.siteTitle || data.siteUrl);
+      const resolvedTitle = data.siteTitle || data.siteUrl;
+      const resolvedHost = data.siteUrl || '';
+      const resolvedColor = data.themeColor || null;
+
+      setSiteTitle(resolvedTitle);
+      setAnalyzedHost(resolvedHost);
+      setThemeColor(resolvedColor);
       setSiteContext(data.siteContext);
+
+      try {
+        sessionStorage.setItem(
+          'yourbot_demo_claim',
+          JSON.stringify({
+            url: resolvedHost ? `https://${resolvedHost}` : targetUrl,
+            title: resolvedTitle,
+            themeColor: resolvedColor,
+          })
+        );
+      } catch {
+        // ignore storage errors
+      }
+
       setMessages([
         {
           role: 'assistant',
-          content: `I just learned "${data.siteTitle || data.siteUrl}". Ask me anything about your services, pricing, or details!`,
+          content: `I just learned "${resolvedTitle}". Ask me anything about your services, pricing, or details!`,
         },
       ]);
     } catch {
@@ -117,6 +139,12 @@ export default function LiveDemoTester() {
     e.preventDefault();
     await sendMessageText(input);
   }
+
+  const claimHref = analyzedHost
+    ? `/projects/new?url=${encodeURIComponent(`https://${analyzedHost}`)}${
+        themeColor ? `&color=${encodeURIComponent(themeColor)}` : ''
+      }`
+    : '/projects/new';
 
   return (
     <section id="live-demo" className="relative py-20 md:py-24 px-4 sm:px-6 overflow-hidden">
@@ -189,13 +217,13 @@ export default function LiveDemoTester() {
               <div className="p-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Trained & ready to deploy on your site</span>
+                  <span>Trained & ready • Free plan (No card)</span>
                 </div>
                 <Link
-                  href="/projects/new"
+                  href={claimHref}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 rounded-xl transition shrink-0"
                 >
-                  <span>Save Bot (7-day trial)</span>
+                  <span>Keep This Bot Free ($0)</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -204,7 +232,14 @@ export default function LiveDemoTester() {
 
           {/* Right: Live Interactive Chat Window */}
           <div className="rounded-2xl border border-white/15 bg-[#07060b] shadow-2xl overflow-hidden flex flex-col h-[420px] sm:h-[440px]">
-            <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-violet-600/90 to-fuchsia-600/90 text-white border-b border-white/10">
+            <div
+              className="flex items-center justify-between px-4 py-3.5 text-white border-b border-white/10"
+              style={{
+                background: themeColor
+                  ? `linear-gradient(90deg, ${themeColor}, ${themeColor}cc)`
+                  : 'linear-gradient(90deg, rgba(124,58,237,0.9), rgba(192,38,211,0.9))',
+              }}
+            >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
                   <Bot className="h-4 w-4" />
@@ -228,9 +263,18 @@ export default function LiveDemoTester() {
                   <div
                     className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed ${
                       m.role === 'user'
-                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-br-sm shadow-md'
+                        ? 'text-white rounded-br-sm shadow-md'
                         : 'bg-white/[0.07] text-white/90 rounded-bl-sm border border-white/5'
                     }`}
+                    style={
+                      m.role === 'user'
+                        ? {
+                            background: themeColor
+                              ? themeColor
+                              : 'linear-gradient(90deg, #7c3aed, #c026d3)',
+                          }
+                        : undefined
+                    }
                   >
                     {m.content}
                   </div>
