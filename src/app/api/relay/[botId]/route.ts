@@ -15,6 +15,7 @@ const supabaseAdmin = createClient(
 );
 
 const MONTHLY_MESSAGE_LIMITS: Record<string, number> = {
+  free: 50,
   starter: 1000,
   pro: 5000,
   scale: 20000,
@@ -38,6 +39,15 @@ function normalizeOrigin(origin: string | null): string | null {
   try {
     const u = new URL(origin);
     return `${u.protocol}//${u.host}`;
+  } catch {
+    return null;
+  }
+}
+
+function extractHostname(origin: string | null): string | null {
+  if (!origin) return null;
+  try {
+    return new URL(origin).hostname.toLowerCase().replace(/^www\./, "");
   } catch {
     return null;
   }
@@ -169,15 +179,18 @@ export async function POST(
       supabaseAdmin.from("bots").select("id").eq("owner_id", bot.owner_id),
     ]);
 
-    if (owner && !owner.is_paid) {
+    const rawPlan = (owner?.plan || "free").toLowerCase();
+    const isFreePlan = !owner?.is_paid && rawPlan === "free";
+
+    if (owner && !owner.is_paid && !isFreePlan) {
       return NextResponse.json(
         { error: "Subscription is inactive." },
         { status: 403, headers: corsHeaders(origin) },
       );
     }
 
-    const plan = (owner?.plan || "starter").toLowerCase();
-    const monthlyLimit = MONTHLY_MESSAGE_LIMITS[plan] ?? 1000;
+    const effectivePlan = owner?.is_paid ? rawPlan : "free";
+    const monthlyLimit = MONTHLY_MESSAGE_LIMITS[effectivePlan] ?? 50;
     const ownerBotIds = (ownerBots || []).map((b) => b.id);
 
     if (ownerBotIds.length > 0) {
@@ -187,12 +200,15 @@ export async function POST(
         .from("messages")
         .select("*", { count: "exact", head: true })
         .in("bot_id", ownerBotIds)
-        .eq("role", "user")
+        .eq("role", "assistant")
         .gte("created_at", monthStart);
 
       if ((count || 0) >= monthlyLimit) {
         return NextResponse.json(
-          { error: `Monthly message limit (${monthlyLimit.toLocaleString()}) reached. Please upgrade your plan.` },
+          {
+            limitReached: true,
+            error: `Monthly message limit (${monthlyLimit.toLocaleString()}) reached. Please upgrade your plan.`,
+          },
           { status: 429, headers: corsHeaders(origin) },
         );
       }
@@ -206,13 +222,33 @@ export async function POST(
   const isValidMobileKey = safeCompareKeys(apiKey, getMobileApiKey(botId));
 
   if (!isLocalhost && !isAppOrigin && !isValidMobileKey) {
-    if (bot.allowed_origin && bot.allowed_origin !== origin) {
+    const { data: projectMeta } = await supabaseAdmin
+      .from("projects")
+      .select("allowed_domains")
+      .eq("bot_id", botId)
+      .maybeSingle();
+
+    const allowedDomains: string[] = Array.isArray(projectMeta?.allowed_domains)
+      ? projectMeta.allowed_domains
+      : [];
+    const reqHost = extractHostname(origin);
+
+    if (allowedDomains.length > 0 && reqHost && !allowedDomains.includes(reqHost)) {
       return NextResponse.json(
         { error: "This bot is not authorized for this domain." },
         { status: 403, headers: corsHeaders(origin) },
       );
-    } else if (origin && !bot.allowed_origin) {
-      await supabaseAdmin.from("bots").update({ allowed_origin: origin }).eq("id", botId);
+    }
+
+    if (allowedDomains.length === 0) {
+      if (bot.allowed_origin && bot.allowed_origin !== origin) {
+        return NextResponse.json(
+          { error: "This bot is not authorized for this domain." },
+          { status: 403, headers: corsHeaders(origin) },
+        );
+      } else if (origin && !bot.allowed_origin) {
+        await supabaseAdmin.from("bots").update({ allowed_origin: origin }).eq("id", botId);
+      }
     }
   }
 

@@ -59,6 +59,19 @@
       initWidget();
     });
 
+  function sendInstallPing() {
+    try {
+      fetch(origin + '/api/widget/ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          botId: botId,
+          domain: window.location.hostname || '',
+        }),
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function formatTime(date) {
     try {
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -79,6 +92,8 @@
   }
 
   function initWidget() {
+    sendInstallPing();
+
     var accent = config.widget_color || '#7c3aed';
     var isLeft = config.widget_position === 'bottom-left';
     var shape = config.launcher_shape || 'circle';
@@ -150,7 +165,7 @@
     teaserText.textContent = config.proactive_text;
 
     var teaserClose = document.createElement('button');
-    teaserClose.innerHTML = '&times;';
+    teaserClose.innerHTML = '×';
     teaserClose.setAttribute('aria-label', 'Dismiss');
     teaserClose.style.position = 'absolute';
     teaserClose.style.top = '50%';
@@ -187,7 +202,7 @@
       teaser.style.pointerEvents = 'none';
     }
 
-    // Ultra-Premium Launcher Button
+    // Launcher Button
     var launcherWrap = document.createElement('div');
     launcherWrap.style.position = 'relative';
     launcherWrap.style.display = 'inline-block';
@@ -262,7 +277,7 @@
     launcherWrap.appendChild(pingRing);
     launcherWrap.appendChild(btn);
 
-    // Ultra-Premium Glassmorphic Chat Window
+    // Chat Window
     var box = document.createElement('div');
     box.style.position = 'fixed';
     box.style.bottom = '90px';
@@ -418,7 +433,7 @@
     powered.style.fontSize = '10px';
     powered.style.color = 'rgba(255,255,255,0.38)';
     powered.innerHTML =
-      'AI can make mistakes • Powered by <a href="https://yourbot.site" target="_blank" rel="noopener noreferrer" style="color:#a78bfa;font-weight:600;text-decoration:none;">YourBot.site</a>';
+      'AI can make mistakes • Powered by <a href="https://yourbot.site/?utm_source=widget" target="_blank" rel="noopener noreferrer" style="color:#a78bfa;font-weight:600;text-decoration:none;">YourBot.site</a>';
 
     form.appendChild(input);
     form.appendChild(sendBtn);
