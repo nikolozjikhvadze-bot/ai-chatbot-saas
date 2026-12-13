@@ -263,6 +263,7 @@ export async function POST(
       "You are a helpful, friendly, concise AI customer assistant.",
       bot.system_prompt ? `\nBusiness instructions & knowledge:\n${bot.system_prompt}` : "",
       contextBlock ? `\n\nRelevant knowledge base context:\n${contextBlock}` : "",
+      "\n\nUNANSWERED TRACKING RULE: If the user asks a specific question about this business (such as prices, hours, services, policies, or locations) that is NOT covered in the instructions or knowledge base, politely state that you do not have that exact detail yet and append [UNANSWERED] at the very end of your response. Do NOT append [UNANSWERED] for greetings or small talk.",
       "\n\nCRITICAL LANGUAGE RULE: Reply ONLY in the exact same language as the user's latest message. If the user wrote in English (e.g. 'hello'), you MUST reply in English. Never reply in Georgian unless the user wrote in Georgian.",
     ].join("");
 
@@ -283,13 +284,23 @@ export async function POST(
       })
     );
 
-    const reply = response.text?.trim();
+    const rawReply = response.text?.trim();
 
-    if (!reply) {
+    if (!rawReply) {
       return NextResponse.json(
         { error: "Empty response from model." },
         { status: 502, headers: corsHeaders(origin) },
       );
+    }
+
+    const isUnanswered = rawReply.includes("[UNANSWERED]");
+    const reply = rawReply.replace(/\[UNANSWERED\]/g, "").trim();
+
+    if (isUnanswered && !isShortGreeting) {
+      supabaseAdmin
+        .from("unanswered_questions")
+        .insert({ bot_id: botId, question: message.slice(0, 1000), status: "pending" })
+        .then(() => {});
     }
 
     try {

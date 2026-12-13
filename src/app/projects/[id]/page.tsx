@@ -34,6 +34,7 @@ import TelegramLeadSettings from '@/components/TelegramLeadSettings';
 import BotSettingsTab from '@/components/BotSettingsTab';
 import ConversationTranscriptsTab from '@/components/ConversationTranscriptsTab';
 import RetrainKnowledgeCard from '@/components/RetrainKnowledgeCard';
+import UnansweredQuestionsCard from '@/components/UnansweredQuestionsCard';
 
 interface GeneratedFile {
   path: string;
@@ -612,6 +613,8 @@ const { reply } = await res.json();`;
                 </button>
               </div>
             </div>
+
+            <UnansweredQuestionsCard projectId={project.id} />
 
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
