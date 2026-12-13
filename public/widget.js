@@ -42,6 +42,9 @@
   var hasInteracted = false;
   var isLeadMode = false;
   var messages = [];
+  var lastPollAt = new Date().toISOString();
+  var seenMsgIds = {};
+  var pollTimer = null;
 
   fetch(origin + '/api/widget/' + encodeURIComponent(botId))
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -128,7 +131,6 @@
     else root.style.right = '20px';
     root.style.zIndex = '2147483000';
 
-    // Proactive Teaser Pill
     var teaser = document.createElement('div');
     teaser.style.position = 'fixed';
     teaser.style.bottom = '90px';
@@ -205,7 +207,6 @@
       teaser.style.pointerEvents = 'none';
     }
 
-    // Launcher Button
     var launcherWrap = document.createElement('div');
     launcherWrap.style.position = 'relative';
     launcherWrap.style.display = 'inline-block';
@@ -280,7 +281,6 @@
     launcherWrap.appendChild(pingRing);
     launcherWrap.appendChild(btn);
 
-    // Chat Window
     var box = document.createElement('div');
     box.style.position = 'fixed';
     box.style.bottom = '90px';
@@ -430,7 +430,6 @@
     sendBtn.innerHTML =
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
 
-    // Fallback Lead Capture Form (shown automatically when monthly AI limit is reached)
     var leadForm = document.createElement('form');
     leadForm.style.display = 'none';
     leadForm.style.flexDirection = 'column';
@@ -500,6 +499,53 @@
     root.appendChild(box);
     root.appendChild(launcherWrap);
     document.body.appendChild(root);
+
+    function pollLiveReplies() {
+      if (!isOpen) return;
+      var url =
+        origin +
+        '/api/widget/' +
+        encodeURIComponent(botId) +
+        '/messages?visitorId=' +
+        encodeURIComponent(visitorId) +
+        '&after=' +
+        encodeURIComponent(lastPollAt);
+
+      fetch(url)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.messages) || data.messages.length === 0) return;
+          var added = false;
+          data.messages.forEach(function (m) {
+            if (m.created_at && m.created_at > lastPollAt) {
+              lastPollAt = m.created_at;
+            }
+            if (seenMsgIds[m.id]) return;
+            seenMsgIds[m.id] = true;
+            var alreadyShown = messages.some(function (existing) {
+              return existing.role === 'assistant' && existing.content === m.content;
+            });
+            if (!alreadyShown) {
+              messages.push({ role: 'assistant', content: m.content, time: formatTime(new Date()) });
+              added = true;
+            }
+          });
+          if (added) renderMessages();
+        })
+        .catch(function () {});
+    }
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(pollLiveReplies, 4000);
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
 
     function activateLeadFallback(prefillNote) {
       isLeadMode = true;
@@ -650,11 +696,13 @@
         box.style.opacity = '1';
         box.style.transform = 'translateY(0) scale(1)';
         box.style.pointerEvents = 'auto';
+        startPolling();
         if (!isLeadMode) setTimeout(function () { input.focus(); }, 180);
       } else {
         box.style.opacity = '0';
         box.style.transform = 'translateY(14px) scale(0.96)';
         box.style.pointerEvents = 'none';
+        stopPolling();
       }
     }
 
@@ -687,7 +735,12 @@
             activateLeadFallback(text);
             return;
           }
+          if (data && data.humanMode) {
+            renderMessages();
+            return;
+          }
           var reply = data.reply || data.error || 'Sorry, I could not process that.';
+          lastPollAt = new Date().toISOString();
           messages.push({ role: 'assistant', content: reply, time: formatTime(new Date()) });
           renderMessages();
         })

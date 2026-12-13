@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Send, CheckCircle2, AlertCircle, Users } from 'lucide-react';
+import { Send, CheckCircle2, AlertCircle, Users, ExternalLink } from 'lucide-react';
 
 interface CapturedLead {
   id: string;
@@ -12,12 +12,24 @@ interface CapturedLead {
   lastMessageAt?: string;
 }
 
-export default function TelegramLeadSettings({ projectId }: { projectId: string }) {
+const TELEGRAM_BOT_USERNAME = 'website_Yourbot_bot';
+
+export default function TelegramLeadSettings({
+  projectId,
+  botId,
+}: {
+  projectId: string;
+  botId?: string;
+}) {
   const [chatId, setChatId] = useState('');
   const [leads, setLeads] = useState<CapturedLead[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const oneClickUrl = botId
+    ? `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${encodeURIComponent(botId)}`
+    : `https://t.me/${TELEGRAM_BOT_USERNAME}`;
 
   useEffect(() => {
     fetch(`/api/projects/${projectId}/telegram`)
@@ -57,12 +69,25 @@ export default function TelegramLeadSettings({ projectId }: { projectId: string 
   return (
     <div className="space-y-6 mt-6">
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
-        <h3 className="text-lg font-semibold text-white mb-1">
-          Instant Telegram Lead Alerts
-        </h3>
-        <p className="text-xs text-white/60 mb-4">
-          Get an instant Telegram message whenever a visitor leaves their phone or email in your widget. Message <code className="text-violet-300">@userinfobot</code> on Telegram to get your Chat ID, and press Start on your alert bot first.
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <h3 className="text-lg font-semibold text-white mb-1">
+              Instant Telegram Lead Alerts & Live Reply
+            </h3>
+            <p className="text-xs text-white/60">
+              Connect Telegram in 1 click to receive instant lead alerts and reply to website visitors directly from Telegram.
+            </p>
+          </div>
+          <a
+            href={oneClickUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2.5 text-xs font-semibold text-white transition shrink-0"
+          >
+            <span>Connect in 1 Click</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
           <input
@@ -70,7 +95,7 @@ export default function TelegramLeadSettings({ projectId }: { projectId: string 
             value={chatId}
             onChange={(e) => setChatId(e.target.value)}
             disabled={loading}
-            placeholder="e.g. 123456789"
+            placeholder="Or paste Chat ID manually (e.g. 123456789)"
             className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
           />
           <button

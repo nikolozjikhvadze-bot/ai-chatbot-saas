@@ -740,7 +740,7 @@ const { reply } = await res.json();`;
         {activeTab === 'transcripts' && <ConversationTranscriptsTab projectId={project.id} />}
 
         {/* Tab 5: Leads & Telegram */}
-        {activeTab === 'leads' && <TelegramLeadSettings projectId={project.id} />}
+        {activeTab === 'leads' && <TelegramLeadSettings projectId={project.id} botId={project.bot_id} />}
 
         {/* Tab 6: Edit Bot & Retrain */}
         {activeTab === 'settings' && (

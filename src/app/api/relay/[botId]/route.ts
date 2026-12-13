@@ -156,7 +156,7 @@ export async function POST(
 
   const { data: bot, error: botError } = await supabaseAdmin
     .from("bots")
-    .select("id, owner_id, is_active, system_prompt, allowed_origin")
+    .select("id, name, owner_id, is_active, system_prompt, allowed_origin, telegram_chat_id")
     .eq("id", botId)
     .maybeSingle();
 
@@ -252,6 +252,67 @@ export async function POST(
     }
   }
 
+  const ua = req.headers.get("user-agent") || "";
+  const visitorKey =
+    visitorId?.trim() ||
+    crypto.createHash("sha256").update(`${botId}:${ip}:${ua}`).digest("hex").slice(0, 24);
+
+  const { data: existingConv } = await supabaseAdmin
+    .from("conversations")
+    .select("id, human_mode_until")
+    .eq("bot_id", botId)
+    .eq("external_user_id", visitorKey)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  // Check if human operator took over via Telegram
+  const isHumanMode =
+    Boolean(existingConv?.human_mode_until) &&
+    new Date(existingConv!.human_mode_until).getTime() > Date.now();
+
+  if (isHumanMode && existingConv?.id) {
+    await Promise.all([
+      supabaseAdmin.from("messages").insert({
+        conversation_id: existingConv.id,
+        bot_id: botId,
+        role: "user",
+        content: message,
+      }),
+      supabaseAdmin
+        .from("conversations")
+        .update({ last_message_at: new Date().toISOString() })
+        .eq("id", existingConv.id),
+    ]);
+
+    const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+    if (tgToken && bot.telegram_chat_id) {
+      try {
+        const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: bot.telegram_chat_id.trim(),
+            text: `💬 Visitor (${bot.name || "YourBot"}):\n${message}\n\n↩️ Reply to this message to respond live.`,
+          }),
+        });
+        const tgData = await tgRes.json().catch(() => null);
+        if (tgData?.ok && tgData?.result?.message_id) {
+          await supabaseAdmin.from("telegram_message_links").insert({
+            telegram_message_id: tgData.result.message_id,
+            chat_id: bot.telegram_chat_id.trim(),
+            conversation_id: existingConv.id,
+            bot_id: botId,
+          });
+        }
+      } catch {
+        // non-fatal
+      }
+    }
+
+    return NextResponse.json({ reply: "", humanMode: true }, { headers: corsHeaders(origin) });
+  }
+
   try {
     const isShortGreeting = /^(hi|hello|hey|hola|გამარჯობა|სალამი)[!?. ]*$/i.test(message.trim());
     const chunks = isShortGreeting
@@ -304,20 +365,6 @@ export async function POST(
     }
 
     try {
-      const ua = req.headers.get("user-agent") || "";
-      const visitorKey =
-        visitorId?.trim() ||
-        crypto.createHash("sha256").update(`${botId}:${ip}:${ua}`).digest("hex").slice(0, 24);
-
-      const { data: existingConv } = await supabaseAdmin
-        .from("conversations")
-        .select("id")
-        .eq("bot_id", botId)
-        .eq("external_user_id", visitorKey)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
       let conversationId = existingConv?.id;
 
       if (conversationId) {
