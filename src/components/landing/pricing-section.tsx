@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { useUser, useClerk } from '@clerk/nextjs';
 import { Check, Sparkles, ArrowRight, ShieldCheck, Settings } from 'lucide-react';
 import { useTranslation } from '@/context/LanguageContext';
 
@@ -11,9 +12,47 @@ interface PricingSectionProps {
   activePlan?: string | null;
 }
 
+const PENDING_CHECKOUT_KEY = 'yourbot_pending_whop_checkout';
+
 export default function PricingSection({ isPaid = false, activePlan = null }: PricingSectionProps) {
   const { t, language } = useTranslation();
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { openSignUp } = useClerk();
   const [isAnnual, setIsAnnual] = useState(false);
+
+  const userEmail = user?.primaryEmailAddress?.emailAddress || '';
+
+  const appendEmailToWhopUrl = (baseUrl: string, email: string) => {
+    if (!email) return baseUrl;
+    const separator = baseUrl.includes('?') ? '&' : '?';
+    return `${baseUrl}${separator}email=${encodeURIComponent(email)}`;
+  };
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    try {
+      const pendingUrl = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+      if (pendingUrl) {
+        sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+        window.location.href = appendEmailToWhopUrl(pendingUrl, userEmail);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isLoaded, isSignedIn, userEmail]);
+
+  const handleUnauthenticatedPaidClick = (whopUrl: string) => {
+    try {
+      sessionStorage.setItem(PENDING_CHECKOUT_KEY, whopUrl);
+    } catch {
+      // ignore storage errors
+    }
+    openSignUp({ forceRedirectUrl: '/#pricing' });
+  };
+
+  const handleUnauthenticatedFreeClick = () => {
+    openSignUp({ forceRedirectUrl: '/dashboard' });
+  };
 
   const plans = [
     {
@@ -160,6 +199,9 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
           {plans.map((plan, index) => {
             const isCurrentPlan =
               isPaid && !plan.isFree && (normalizedActivePlan ? normalizedActivePlan === plan.id : plan.id === 'starter');
+            const checkoutHref = isCurrentPlan
+              ? manageSubscriptionLink
+              : appendEmailToWhopUrl(plan.ctaLink, userEmail);
 
             return (
               <div
@@ -253,18 +295,50 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
 
                 <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-col gap-2">
                   {plan.isFree ? (
-                    <Link
-                      href={plan.ctaLink}
-                      className="group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 bg-white/15 hover:bg-white/25 whitespace-nowrap"
+                    isSignedIn ? (
+                      <Link
+                        href={plan.ctaLink}
+                        className="group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 bg-white/15 hover:bg-white/25 whitespace-nowrap"
+                      >
+                        <span className="flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold">
+                          {language === 'geo' ? 'უფასოდ დაწყება' : 'Start Free'}
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                        </span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleUnauthenticatedFreeClick}
+                        className="group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 bg-white/15 hover:bg-white/25 whitespace-nowrap cursor-pointer"
+                      >
+                        <span className="flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold">
+                          {language === 'geo' ? 'უფასოდ დაწყება' : 'Start Free'}
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                        </span>
+                      </button>
+                    )
+                  ) : !isSignedIn ? (
+                    <button
+                      type="button"
+                      onClick={() => handleUnauthenticatedPaidClick(plan.ctaLink)}
+                      className={`group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 whitespace-nowrap cursor-pointer ${
+                        plan.popular
+                          ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-violet-600 shadow-lg shadow-violet-500/30'
+                          : 'bg-white/10 hover:bg-white/20'
+                      }`}
                     >
-                      <span className="flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold">
-                        {language === 'geo' ? 'უფასოდ დაწყება' : 'Start Free'}
+                      <span
+                        className={`flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold transition duration-300 ${
+                          plan.popular ? 'bg-[#0d0c14]/75 group-hover/btn:bg-transparent' : 'bg-transparent'
+                        }`}
+                      >
+                        {t('pricingCtaFreeTrial')}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
                       </span>
-                    </Link>
+                    </button>
                   ) : (
                     <a
-                      href={isCurrentPlan ? manageSubscriptionLink : plan.ctaLink}
+                      href={checkoutHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 whitespace-nowrap ${
