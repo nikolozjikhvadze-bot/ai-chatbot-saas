@@ -28,6 +28,9 @@ import {
   TrendingUp,
   FileCode2,
   Zap,
+  CheckCircle2,
+  Circle,
+  ArrowRight,
 } from 'lucide-react';
 import { useTranslation } from '@/context/LanguageContext';
 import TelegramLeadSettings from '@/components/TelegramLeadSettings';
@@ -52,6 +55,8 @@ interface Project {
   welcome_message?: string;
   widget_icon?: string;
   source_url?: string;
+  installed_at?: string | null;
+  installed_domain?: string | null;
 }
 
 interface Message {
@@ -96,6 +101,8 @@ export default function ProjectDetailPage() {
 
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [hasTelegram, setHasTelegram] = useState(false);
+  const [checklistDismissed, setChecklistDismissed] = useState(false);
 
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -151,7 +158,21 @@ export default function ProjectDetailPage() {
         setError(t('projectFetchError') || 'Error fetching project.');
       }
     }
+
+    async function loadTelegramStatus() {
+      try {
+        const res = await fetch(`/api/projects/${id}/telegram`);
+        if (res.ok) {
+          const data = await res.json();
+          setHasTelegram(Boolean(data.telegramChatId));
+        }
+      } catch {
+        // ignore silently
+      }
+    }
+
     load();
+    loadTelegramStatus();
   }, [id, t, loadAnalytics, getInitialGreeting]);
 
   useEffect(() => {
@@ -355,6 +376,34 @@ const { reply } = await res.json();`;
     ...(analytics?.dailyActivity?.map((d) => d.count) || [1]),
   );
 
+  const launchSteps = [
+    {
+      id: 'trained',
+      label: 'Knowledge Trained',
+      done: Boolean(project.system_prompt?.trim() || project.source_url),
+      ctaLabel: 'Edit / Retrain',
+      onAction: () => setActiveTab('settings'),
+    },
+    {
+      id: 'installed',
+      label: project.installed_domain
+        ? `Live on ${project.installed_domain}`
+        : 'Install Widget on Website',
+      done: Boolean(project.installed_at || project.installed_domain),
+      ctaLabel: 'Get Script',
+      onAction: () => setActiveTab('embed'),
+    },
+    {
+      id: 'telegram',
+      label: 'Connect Telegram Lead Alerts',
+      done: hasTelegram,
+      ctaLabel: 'Connect Telegram',
+      onAction: () => setActiveTab('leads'),
+    },
+  ];
+  const completedStepsCount = launchSteps.filter((s) => s.done).length;
+  const showLaunchChecklist = !checklistDismissed && completedStepsCount < launchSteps.length;
+
   const tabs = [
     { id: 'embed' as const, label: t('tabEmbedWidget') || 'Website Embed', icon: Globe },
     { id: 'mobile' as const, label: 'Mobile App', icon: Smartphone },
@@ -411,7 +460,7 @@ const { reply } = await res.json();`;
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Bot Active
+              {project.installed_domain ? `Bot Active • Live on ${project.installed_domain}` : 'Bot Active'}
             </div>
             <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-white/95 to-white/60 bg-clip-text text-transparent">
               {project.title}
@@ -449,6 +498,65 @@ const { reply } = await res.json();`;
             </div>
           </div>
         </div>
+
+        {/* Auto-Completing 3-Step Launch Checklist */}
+        {showLaunchChecklist && (
+          <div className="p-5 md:p-6 rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 via-[#0c0b13] to-violet-950/20 shadow-xl space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                  {completedStepsCount}/3 Ready
+                </span>
+                <h2 className="text-sm font-bold text-white">Launch Checklist</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChecklistDismissed(true)}
+                className="text-xs text-white/40 hover:text-white/80 transition cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {launchSteps.map((step) => (
+                <div
+                  key={step.id}
+                  className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition ${
+                    step.done
+                      ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
+                      : 'border-white/10 bg-white/[0.03]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {step.done ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-white/35 shrink-0" />
+                    )}
+                    <span
+                      className={`text-xs font-medium truncate ${
+                        step.done ? 'text-emerald-200' : 'text-white/85'
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                  {!step.done && (
+                    <button
+                      type="button"
+                      onClick={step.onAction}
+                      className="text-[11px] font-semibold text-violet-300 hover:text-white flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <span>{step.ctaLabel}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* AI Review Box */}
         <div className="p-6 md:p-7 rounded-3xl border border-violet-500/25 bg-gradient-to-b from-violet-950/25 to-[#0b0a12]/90 md:backdrop-blur-xl shadow-xl">

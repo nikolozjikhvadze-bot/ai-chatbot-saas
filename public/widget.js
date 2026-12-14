@@ -482,7 +482,7 @@
     powered.style.fontSize = '10px';
     powered.style.color = 'rgba(255,255,255,0.38)';
     powered.innerHTML =
-      'AI can make mistakes • Powered by <a href="https://yourbot.site/?utm_source=widget" target="_blank" rel="noopener noreferrer" style="color:#a78bfa;font-weight:600;text-decoration:none;">YourBot.site</a>';
+      'AI can make mistakes • Powered by <a href="https://yourbot.site/?ref=widget&utm_source=powered_by" target="_blank" rel="noopener noreferrer" style="color:#a78bfa;font-weight:600;text-decoration:none;">YourBot.site</a>';
 
     form.appendChild(input);
     form.appendChild(sendBtn);
