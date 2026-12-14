@@ -124,13 +124,13 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
           <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl bg-gradient-to-r from-white via-white to-white/65 bg-clip-text text-transparent">
             {t('pricingTitle')}
           </h2>
-          <p className="mt-2 text-xs text-white/60 sm:text-sm">
+          <p className="mt-2 text-xs text-white/65 sm:text-sm font-medium">
             {t('pricingSubtitle')}
           </p>
 
           {/* Sleek Pill Toggle */}
           <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-[#0e0c18] px-4 py-1.5">
-            <span className={`text-xs sm:text-sm font-medium transition ${!isAnnual ? 'text-white' : 'text-white/40'}`}>
+            <span className={`text-xs sm:text-sm font-medium transition ${!isAnnual ? 'text-white' : 'text-white/45'}`}>
               {t('pricingMonthly')}
             </span>
             <button
@@ -146,10 +146,10 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
               />
             </button>
             <div className="flex items-center gap-2">
-              <span className={`text-xs sm:text-sm font-medium transition ${isAnnual ? 'text-white' : 'text-white/40'}`}>
+              <span className={`text-xs sm:text-sm font-medium transition ${isAnnual ? 'text-white' : 'text-white/45'}`}>
                 {t('pricingAnnual')}
               </span>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 whitespace-nowrap">
                 {t('pricingSave')}
               </span>
             </div>
@@ -166,32 +166,32 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                 key={index}
                 className={`group relative flex flex-col justify-between rounded-2xl border transition-all duration-300 hover:-translate-y-1 p-6 md:backdrop-blur-xl ${
                   isCurrentPlan
-                    ? 'border-emerald-500/60 bg-gradient-to-b from-[#0e1b18] via-[#0e0c18] to-[#0b0a12] shadow-[0_20px_50px_-15px_rgba(16,185,129,0.28)]'
+                    ? 'border-emerald-500/60 bg-gradient-to-b from-[#0e1b18] via-[#0e0c18] to-[#0b0a12] shadow-[0_20px_50px_-15px_rgba(16,185,129,0.3)]'
                     : plan.popular
-                      ? 'border-violet-500/55 bg-gradient-to-b from-[#1a122e] via-[#0e0c18] to-[#0b0a12] shadow-[0_22px_60px_-15px_rgba(139,92,246,0.38)]'
-                      : 'border-white/10 bg-[#0e0c18] hover:border-violet-400/35 hover:bg-[#131020]'
+                      ? 'border-violet-500/55 bg-gradient-to-b from-[#1a122e] via-[#0e0c18] to-[#0b0a12] shadow-[0_22px_60px_-15px_rgba(139,92,246,0.42)]'
+                      : 'border-white/10 bg-[#0e0c18] hover:border-violet-400/40 hover:bg-[#131020] hover:shadow-[0_18px_45px_-18px_rgba(139,92,246,0.22)]'
                 }`}
               >
-                {/* Inner wrapper so hairline never clips the floating badge */}
+                {/* Inner edge glare */}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
-                  <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-70" />
+                  <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent opacity-60 group-hover:opacity-100 transition-opacity duration-300" />
                 </div>
 
                 {plan.popular && !isCurrentPlan && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-3.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white shadow-lg shadow-violet-600/40 ring-1 ring-white/25 whitespace-nowrap">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-3.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white shadow-lg shadow-violet-600/40 ring-1 ring-white/25 whitespace-nowrap">
                     {t('pricingPopular')}
                   </div>
                 )}
 
                 {isCurrentPlan && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 rounded-full bg-emerald-500 px-3.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black shadow-lg whitespace-nowrap">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 rounded-full bg-emerald-500 px-3.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-black shadow-lg whitespace-nowrap">
                     {language === 'geo' ? 'აქტიური გეგმა' : 'Current Plan'}
                   </div>
                 )}
 
                 <div className="relative z-10 pt-1">
                   <h3 className="text-lg font-bold text-white tracking-tight">{plan.name}</h3>
-                  <p className="mt-1 text-xs text-white/55 min-h-[32px] leading-relaxed">
+                  <p className="mt-1 text-xs font-medium text-white/60 min-h-[32px] leading-relaxed">
                     {plan.desc}
                   </p>
 
@@ -199,7 +199,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                     <span className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white">
                       {isAnnual ? plan.priceAnnual : plan.priceMonthly}
                     </span>
-                    <span className="text-xs text-white/50">
+                    <span className="text-xs font-medium text-white/55">
                       {plan.isFree
                         ? language === 'geo'
                           ? '/ თვე'
@@ -216,7 +216,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                       <span>{t('pricingActiveSub')}</span>
                     </div>
                   ) : plan.isFree ? (
-                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/80">
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/85">
                       <Sparkles className="h-3.5 w-3.5 text-violet-400" />
                       <span>
                         {language === 'geo' ? 'უფასოდ • ბარათის გარეშე' : 'Free forever • No card'}
@@ -240,7 +240,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                   <div className="mt-5 border-t border-white/10 pt-4">
                     <ul className="space-y-2.5">
                       {plan.features.map((feature, idx) => (
-                        <li key={idx} className="flex items-center gap-2.5 text-xs text-white/80">
+                        <li key={idx} className="flex items-center gap-2.5 text-xs font-medium text-white/85">
                           <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">
                             <Check className="h-2.5 w-2.5" />
                           </div>
@@ -255,7 +255,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                   {plan.isFree ? (
                     <Link
                       href={plan.ctaLink}
-                      className="group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 bg-white/15 hover:bg-white/25"
+                      className="group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 bg-white/15 hover:bg-white/25 whitespace-nowrap"
                     >
                       <span className="flex w-full items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-xs sm:text-sm font-semibold">
                         {language === 'geo' ? 'უფასოდ დაწყება' : 'Start Free'}
@@ -267,7 +267,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                       href={isCurrentPlan ? manageSubscriptionLink : plan.ctaLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 ${
+                      className={`group/btn relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl p-px font-medium text-white transition duration-300 whitespace-nowrap ${
                         isCurrentPlan
                           ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40'
                           : plan.popular
@@ -309,7 +309,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                     </a>
                   )}
 
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/45 pt-1">
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/50 pt-1">
                     <ShieldCheck className="h-3 w-3 text-violet-400" />
                     <span>
                       {plan.isFree
