@@ -27,7 +27,6 @@ import {
   Users,
   TrendingUp,
   FileCode2,
-  Zap,
   CheckCircle2,
   Circle,
   ArrowRight,
@@ -95,6 +94,7 @@ export default function ProjectDetailPage() {
   const [copiedMobileUrl, setCopiedMobileUrl] = useState(false);
   const [copiedMobileExample, setCopiedMobileExample] = useState(false);
   const [copiedMobileApi, setCopiedMobileApi] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<
     'embed' | 'mobile' | 'analytics' | 'transcripts' | 'leads' | 'settings' | 'code'
   >('embed');
@@ -110,8 +110,15 @@ export default function ProjectDetailPage() {
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [isChatLoading, setIsChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const quickReplies = ['Pricing & Plans?', 'How fast is setup?', 'Book a demo / Contact'];
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(null), 2200);
+  }, []);
 
   const getInitialGreeting = useCallback(
     (proj?: Project | null) =>
@@ -184,18 +191,21 @@ export default function ProjectDetailPage() {
   const handleCopyCode = (content: string, index: number) => {
     navigator.clipboard.writeText(content);
     setCopiedIndex(index);
+    showToast('Code copied to clipboard');
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
   const handleCopyTerminal = (cmd: string) => {
     navigator.clipboard.writeText(cmd);
     setCopiedTerminal(true);
+    showToast('Terminal command copied');
     setTimeout(() => setCopiedTerminal(false), 2000);
   };
 
   const handleCopyEmbed = (embedCode: string) => {
     navigator.clipboard.writeText(embedCode);
     setCopiedEmbed(true);
+    showToast('Widget script copied');
     setTimeout(() => setCopiedEmbed(false), 2000);
   };
 
@@ -216,6 +226,7 @@ export default function ProjectDetailPage() {
     a.download = `${(project?.title || 'yourbot').toLowerCase().replace(/\s+/g, '-')}-questions.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    showToast('Analytics CSV exported');
   };
 
   const handleDeleteProject = async () => {
@@ -302,8 +313,8 @@ export default function ProjectDetailPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen w-full bg-[#07060a] text-red-400 p-8 flex items-center justify-center">
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-4 text-sm">
+      <div className="min-h-svh w-full bg-[#07060a] text-red-400 p-8 flex items-center justify-center">
+        <div className="rounded-2xl border border-red-500/25 bg-red-500/10 px-6 py-4 text-sm font-medium">
           {error}
         </div>
       </div>
@@ -312,10 +323,29 @@ export default function ProjectDetailPage() {
 
   if (!project) {
     return (
-      <div className="min-h-screen w-full bg-[#07060a] text-white/60 p-8 flex items-center justify-center">
-        <div className="flex items-center gap-2.5 text-sm animate-pulse">
-          <Zap className="w-4 h-4 text-violet-400" />
-          <span>{t('projectLoading') || 'Loading project...'}</span>
+      <div className="min-h-svh w-full bg-[#07060a] text-white p-4 md:p-10">
+        <div className="max-w-6xl mx-auto space-y-8 animate-pulse">
+          <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="h-7 w-36 rounded-lg bg-white/[0.06]" />
+            <div className="flex gap-3">
+              <div className="h-9 w-28 rounded-xl bg-white/[0.06]" />
+              <div className="h-9 w-28 rounded-xl bg-white/[0.05]" />
+            </div>
+          </div>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-3">
+              <div className="h-6 w-28 rounded-full bg-white/[0.06]" />
+              <div className="h-10 w-72 rounded-xl bg-white/[0.08]" />
+            </div>
+            <div className="flex gap-3">
+              <div className="h-14 w-24 rounded-2xl bg-white/[0.05]" />
+              <div className="h-14 w-24 rounded-2xl bg-white/[0.05]" />
+              <div className="h-14 w-28 rounded-2xl bg-white/[0.05]" />
+            </div>
+          </div>
+          <div className="h-36 rounded-3xl border border-white/10 bg-[#0c0b13]" />
+          <div className="h-12 rounded-2xl border border-white/10 bg-white/[0.03]" />
+          <div className="h-44 rounded-3xl border border-white/10 bg-[#0c0b13]" />
         </div>
       </div>
     );
@@ -417,15 +447,29 @@ const { reply } = await res.json();`;
   const hasUserSpoken = messages.some((m) => m.role === 'user');
 
   return (
-    <div className="min-h-screen w-full bg-[#07060a] text-white p-4 md:p-10 relative overflow-x-hidden">
+    <div className="min-h-svh w-full bg-[#07060a] text-white p-4 md:p-10 relative overflow-x-hidden">
       <div className="hidden md:block absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[340px] bg-violet-600/12 blur-[150px] rounded-full pointer-events-none" />
+
+      {/* Floating Toast */}
+      <div
+        className={`fixed top-5 left-1/2 -translate-x-1/2 z-[70] pointer-events-none transition-all duration-200 ${
+          toastMsg ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
+        }`}
+      >
+        {toastMsg && (
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-[#0e0c18]/95 px-4 py-2 text-xs font-semibold text-emerald-300 shadow-[0_12px_32px_rgba(16,185,129,0.25)] backdrop-blur-xl whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{toastMsg}</span>
+          </div>
+        )}
+      </div>
 
       <div className="max-w-6xl mx-auto space-y-8 relative z-10 pb-20">
         {/* Top Bar */}
-        <div className="flex items-center justify-between border-b border-white/10 pb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
           <Link
             href="/dashboard"
-            className="text-xs font-medium text-white/60 hover:text-white flex items-center gap-2 transition px-3 py-1.5 rounded-lg hover:bg-white/5"
+            className="text-xs font-medium text-white/65 hover:text-white flex items-center gap-2 transition px-3 py-1.5 rounded-lg hover:bg-white/5 whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t('backToDashboard') || 'Back to Dashboard'}</span>
@@ -434,7 +478,7 @@ const { reply } = await res.json();`;
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsChatOpen(true)}
-              className="px-4 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
             >
               <Bot className="w-3.5 h-3.5" />
               <span>Test Bot Live</span>
@@ -443,7 +487,7 @@ const { reply } = await res.json();`;
             <button
               onClick={handleDeleteProject}
               disabled={isDeleting}
-              className="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-xs font-semibold flex items-center gap-2 transition disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-xs font-semibold flex items-center gap-2 transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>
@@ -462,38 +506,38 @@ const { reply } = await res.json();`;
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               {project.installed_domain ? `Bot Active • Live on ${project.installed_domain}` : 'Bot Active'}
             </div>
-            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-white/95 to-white/60 bg-clip-text text-transparent">
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-white/95 to-white/65 bg-clip-text text-transparent">
               {project.title}
             </h1>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs">
-              <span className="text-white/40 block text-[10px] uppercase tracking-wider">
+            <div className="px-4 py-2.5 rounded-2xl bg-[#0c0b13] border border-white/10 text-xs">
+              <span className="text-white/50 block text-[10px] font-medium uppercase tracking-wider">
                 Visitors
               </span>
-              <span className="font-bold text-white text-sm">
+              <span className="font-bold text-white text-sm tabular-nums">
                 {analytics?.totalUsers ?? 0}
               </span>
             </div>
-            <div className="px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs">
-              <span className="text-white/40 block text-[10px] uppercase tracking-wider">
+            <div className="px-4 py-2.5 rounded-2xl bg-[#0c0b13] border border-white/10 text-xs">
+              <span className="text-white/50 block text-[10px] font-medium uppercase tracking-wider">
                 Questions
               </span>
-              <span className="font-bold text-violet-300 text-sm">
+              <span className="font-bold text-violet-300 text-sm tabular-nums">
                 {analytics?.totalQuestions ?? 0}
               </span>
             </div>
-            <div className="px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs flex items-center gap-2">
+            <div className="px-4 py-2.5 rounded-2xl bg-[#0c0b13] border border-white/10 text-xs flex items-center gap-2">
               <span
                 className="w-3.5 h-3.5 rounded-full border border-white/20"
                 style={{ backgroundColor: brandColor }}
               />
               <div>
-                <span className="text-white/40 block text-[10px] uppercase tracking-wider">
+                <span className="text-white/50 block text-[10px] font-medium uppercase tracking-wider">
                   Theme
                 </span>
-                <span className="font-mono text-white/80 text-[11px]">{brandColor}</span>
+                <span className="font-mono text-white/85 text-[11px]">{brandColor}</span>
               </div>
             </div>
           </div>
@@ -501,10 +545,10 @@ const { reply } = await res.json();`;
 
         {/* Auto-Completing 3-Step Launch Checklist */}
         {showLaunchChecklist && (
-          <div className="p-5 md:p-6 rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 via-[#0c0b13] to-violet-950/20 shadow-xl space-y-4">
+          <div className="p-5 md:p-6 rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 via-[#0c0b13] to-violet-950/20 shadow-[0_18px_50px_-20px_rgba(16,185,129,0.25)] space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 tabular-nums">
                   {completedStepsCount}/3 Ready
                 </span>
                 <h2 className="text-sm font-bold text-white">Launch Checklist</h2>
@@ -512,7 +556,7 @@ const { reply } = await res.json();`;
               <button
                 type="button"
                 onClick={() => setChecklistDismissed(true)}
-                className="text-xs text-white/40 hover:text-white/80 transition cursor-pointer"
+                className="text-xs font-medium text-white/50 hover:text-white/85 transition cursor-pointer"
               >
                 Dismiss
               </button>
@@ -546,10 +590,10 @@ const { reply } = await res.json();`;
                     <button
                       type="button"
                       onClick={step.onAction}
-                      className="text-[11px] font-semibold text-violet-300 hover:text-white flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="group text-[11px] font-semibold text-violet-300 hover:text-white flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
                     >
                       <span>{step.ctaLabel}</span>
-                      <ArrowRight className="w-3 h-3" />
+                      <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </button>
                   )}
                 </div>
@@ -559,18 +603,18 @@ const { reply } = await res.json();`;
         )}
 
         {/* AI Review Box */}
-        <div className="p-6 md:p-7 rounded-3xl border border-violet-500/25 bg-gradient-to-b from-violet-950/25 to-[#0b0a12]/90 md:backdrop-blur-xl shadow-xl">
+        <div className="p-6 md:p-7 rounded-3xl border border-violet-500/25 bg-gradient-to-b from-violet-950/25 to-[#0b0a12]/90 md:backdrop-blur-xl shadow-[0_20px_50px_-20px_rgba(139,92,246,0.22)]">
           <div className="flex items-center gap-2.5 text-violet-300 font-semibold text-sm mb-3">
             <Sparkles className="w-4 h-4 text-violet-400" />
             <h2>{t('aiReviewTitle') || 'AI Review & Analysis'}</h2>
           </div>
-          <p className="text-sm text-white/75 leading-relaxed whitespace-pre-wrap font-sans">
+          <p className="text-sm text-white/80 leading-relaxed whitespace-pre-wrap font-sans">
             {project.ai_review}
           </p>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-white/[0.03] border border-white/10">
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-[#0c0b13] border border-white/10">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -581,10 +625,10 @@ const { reply } = await res.json();`;
                   setActiveTab(tab.id);
                   if (tab.id === 'analytics') loadAnalytics();
                 }}
-                className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/20'
-                    : 'text-white/55 hover:text-white hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/25'
+                    : 'text-white/60 hover:text-white hover:bg-white/5'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -601,18 +645,18 @@ const { reply } = await res.json();`;
               <h3 className="text-lg font-bold text-white">
                 {t('embedWidgetTitle') || 'Embed AI Assistant on Your Website'}
               </h3>
-              <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
+              <p className="text-xs sm:text-sm text-white/65 leading-relaxed">
                 {t('embedWidgetDesc') ||
                   "Copy this script and paste it into your website's main page (before the </body> tag) to make the bot appear automatically:"}
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
+            <div className="p-4 rounded-2xl bg-[#07060b] border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
               <code className="select-all">{embedScript}</code>
               <button
                 onClick={() => handleCopyEmbed(embedScript)}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                {copiedEmbed ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedEmbed ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedEmbed ? 'Copied' : t('embedCopyBtn') || 'Copy Script'}</span>
               </button>
             </div>
@@ -627,43 +671,45 @@ const { reply } = await res.json();`;
                 <h3 className="text-lg font-bold text-white">
                   Option 1: WebView URL (React Native, Flutter, iOS, Android)
                 </h3>
-                <p className="text-xs sm:text-sm text-white/60 leading-relaxed mt-1">
+                <p className="text-xs sm:text-sm text-white/65 leading-relaxed mt-1">
                   Open this URL inside any mobile app WebView component for an instant AI chat UI:
                 </p>
               </div>
-              <div className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
+              <div className="p-4 rounded-2xl bg-[#07060b] border border-white/10 font-mono text-xs text-violet-300 flex items-center justify-between gap-4 overflow-x-auto">
                 <code className="select-all">{mobileEmbedUrl}</code>
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(mobileEmbedUrl);
                     setCopiedMobileUrl(true);
+                    showToast('Mobile WebView URL copied');
                     setTimeout(() => setCopiedMobileUrl(false), 2000);
                   }}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  {copiedMobileUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedMobileUrl ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedMobileUrl ? 'Copied' : 'Copy URL'}</span>
                 </button>
               </div>
 
               <div className="pt-2 space-y-2">
                 <div className="flex items-center justify-between gap-4">
-                  <p className="text-xs font-medium text-white/70">
+                  <p className="text-xs font-medium text-white/75">
                     Example (React Native floating button + popup chat):
                   </p>
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(mobileWebViewExample);
                       setCopiedMobileExample(true);
+                      showToast('React Native example copied');
                       setTimeout(() => setCopiedMobileExample(false), 2000);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
-                    {copiedMobileExample ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedMobileExample ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedMobileExample ? 'Copied Example' : 'Copy Example'}</span>
                   </button>
                 </div>
-                <pre className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
+                <pre className="p-4 rounded-2xl bg-[#07060b] border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
                   {mobileWebViewExample}
                 </pre>
               </div>
@@ -673,7 +719,7 @@ const { reply } = await res.json();`;
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
                   <h3 className="text-lg font-bold text-white">Option 2: Native Mobile REST API</h3>
-                  <p className="text-xs sm:text-sm text-white/60 mt-1">
+                  <p className="text-xs sm:text-sm text-white/65 mt-1">
                     Build your own custom native UI in Swift, Kotlin, Flutter, or React Native using this endpoint and API key:
                   </p>
                 </div>
@@ -681,16 +727,17 @@ const { reply } = await res.json();`;
                   onClick={() => {
                     navigator.clipboard.writeText(mobileApiSnippet);
                     setCopiedMobileApi(true);
+                    showToast('REST API snippet copied');
                     setTimeout(() => setCopiedMobileApi(false), 2000);
                   }}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  {copiedMobileApi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedMobileApi ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedMobileApi ? 'Copied Code' : 'Copy API Code'}</span>
                 </button>
               </div>
 
-              <pre className="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
+              <pre className="p-4 rounded-2xl bg-[#07060b] border border-white/10 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
                 {mobileApiSnippet}
               </pre>
             </div>
@@ -706,7 +753,7 @@ const { reply } = await res.json();`;
                 <button
                   onClick={handleExportAnalyticsCsv}
                   disabled={!analytics?.recentQuestions?.length}
-                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-white/85 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
@@ -714,10 +761,12 @@ const { reply } = await res.json();`;
                 <button
                   onClick={loadAnalytics}
                   disabled={analyticsLoading}
-                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-white/85 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
-                  <span>{analyticsLoading ? 'Refreshing...' : 'Refresh'}</span>
+                  <span className={analyticsLoading ? 'yb-shimmer-text' : ''}>
+                    {analyticsLoading ? 'Refreshing...' : 'Refresh'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -727,36 +776,36 @@ const { reply } = await res.json();`;
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
-                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                <div className="flex items-center justify-between text-white/60 text-xs font-medium mb-2">
                   <span>Unique Visitors</span>
-                  <Users className="w-4 h-4 text-white/40" />
+                  <Users className="w-4 h-4 text-white/45" />
                 </div>
-                <p className="text-3xl font-extrabold text-white">{analytics?.totalUsers ?? 0}</p>
+                <p className="text-3xl font-extrabold text-white tabular-nums">{analytics?.totalUsers ?? 0}</p>
               </div>
               <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
-                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                <div className="flex items-center justify-between text-white/60 text-xs font-medium mb-2">
                   <span>Total Questions</span>
                   <MessageSquare className="w-4 h-4 text-violet-400" />
                 </div>
-                <p className="text-3xl font-extrabold text-violet-400">
+                <p className="text-3xl font-extrabold text-violet-400 tabular-nums">
                   {analytics?.totalQuestions ?? 0}
                 </p>
               </div>
               <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
-                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                <div className="flex items-center justify-between text-white/60 text-xs font-medium mb-2">
                   <span>Last 7 Days</span>
                   <TrendingUp className="w-4 h-4 text-emerald-400" />
                 </div>
-                <p className="text-3xl font-extrabold text-emerald-400">
+                <p className="text-3xl font-extrabold text-emerald-400 tabular-nums">
                   {analytics?.questionsLast7Days ?? 0}
                 </p>
               </div>
               <div className="p-5 rounded-2xl border border-white/10 bg-[#0c0b13]">
-                <div className="flex items-center justify-between text-white/50 text-xs mb-2">
+                <div className="flex items-center justify-between text-white/60 text-xs font-medium mb-2">
                   <span>Avg. Questions / User</span>
                   <BarChart3 className="w-4 h-4 text-fuchsia-400" />
                 </div>
-                <p className="text-3xl font-extrabold text-fuchsia-400">
+                <p className="text-3xl font-extrabold text-fuchsia-400 tabular-nums">
                   {analytics?.avgQuestionsPerUser ?? 0}
                 </p>
               </div>
@@ -767,21 +816,21 @@ const { reply } = await res.json();`;
               <div className="p-6 rounded-2xl border border-white/10 bg-[#0c0b13] space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-semibold text-white">7-Day Question Volume</h4>
-                  <span className="text-[11px] text-white/45">Daily visitor inquiries</span>
+                  <span className="text-[11px] font-medium text-white/50">Daily visitor inquiries</span>
                 </div>
                 <div className="grid grid-cols-7 gap-3 items-end h-36 pt-4">
                   {analytics.dailyActivity.map((day) => {
                     const heightPct = Math.max(8, Math.round((day.count / maxDailyCount) * 100));
                     return (
                       <div key={day.date} className="flex flex-col items-center gap-2 h-full justify-end">
-                        <span className="text-[10px] font-mono text-white/50">{day.count}</span>
+                        <span className="text-[10px] font-mono tabular-nums text-white/55">{day.count}</span>
                         <div className="w-full max-w-[38px] bg-white/[0.04] rounded-t-lg h-full flex items-end overflow-hidden border border-white/5">
                           <div
                             className="w-full rounded-t-lg bg-gradient-to-t from-violet-600 to-fuchsia-500 transition-all duration-500"
                             style={{ height: `${day.count === 0 ? 4 : heightPct}%` }}
                           />
                         </div>
-                        <span className="text-[11px] text-white/55 font-medium">{day.label}</span>
+                        <span className="text-[11px] text-white/60 font-medium">{day.label}</span>
                       </div>
                     );
                   })}
@@ -797,7 +846,7 @@ const { reply } = await res.json();`;
                   <span>Most Frequent Questions</span>
                 </h4>
                 {!analytics?.topQuestions?.length ? (
-                  <p className="text-xs text-white/40">
+                  <p className="text-xs text-white/50">
                     No questions recorded yet. Click "Test Bot Live" to send a test message.
                   </p>
                 ) : (
@@ -808,7 +857,7 @@ const { reply } = await res.json();`;
                         className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 text-xs"
                       >
                         <span className="text-white/85 line-clamp-2">{item.question}</span>
-                        <span className="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 font-semibold shrink-0">
+                        <span className="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 font-semibold tabular-nums shrink-0">
                           {item.count}x
                         </span>
                       </li>
@@ -823,7 +872,7 @@ const { reply } = await res.json();`;
                   <span>Recent Visitor Questions</span>
                 </h4>
                 {!analytics?.recentQuestions?.length ? (
-                  <p className="text-xs text-white/40">No recent conversations yet.</p>
+                  <p className="text-xs text-white/50">No recent conversations yet.</p>
                 ) : (
                   <ul className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                     {analytics.recentQuestions.map((item, i) => (
@@ -832,7 +881,7 @@ const { reply } = await res.json();`;
                         className="p-3 rounded-xl bg-white/[0.03] border border-white/5 text-xs space-y-1"
                       >
                         <p className="text-white/85">{item.question}</p>
-                        <p className="text-[10px] text-white/40">
+                        <p className="text-[11px] font-medium text-white/45">
                           {new Date(item.created_at).toLocaleString()}
                         </p>
                       </li>
@@ -896,10 +945,10 @@ const { reply } = await res.json();`;
                     </span>
                     <button
                       onClick={() => handleCopyCode(file.content, idx)}
-                      className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition flex items-center gap-1.5 cursor-pointer"
+                      className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/75 hover:text-white transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       {copiedIndex === idx ? (
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-3.5 h-3.5 text-emerald-300" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -909,7 +958,7 @@ const { reply } = await res.json();`;
                     </button>
                   </div>
 
-                  <div className="p-4 overflow-x-auto bg-black/50">
+                  <div className="p-4 overflow-x-auto bg-[#07060b]">
                     <pre className="text-xs font-mono text-emerald-400 leading-relaxed whitespace-pre font-normal">
                       {file.content}
                     </pre>
@@ -926,9 +975,9 @@ const { reply } = await res.json();`;
                 </div>
                 <button
                   onClick={() => handleCopyTerminal(terminalCommand)}
-                  className="text-xs px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition border border-amber-500/20 flex items-center gap-1.5 cursor-pointer"
+                  className="text-xs px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition border border-amber-500/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  {copiedTerminal ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedTerminal ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>
                     {copiedTerminal
                       ? t('copied') || 'Copied'
@@ -936,11 +985,11 @@ const { reply } = await res.json();`;
                   </span>
                 </button>
               </div>
-              <p className="text-xs text-white/60">
+              <p className="text-xs text-white/65">
                 {t('terminalBoxDesc') ||
                   'Open your project terminal, clean the temporary cache, and restart the server:'}
               </p>
-              <div className="p-3.5 rounded-xl bg-black/70 border border-white/10 font-mono text-xs text-amber-300/90 flex items-center justify-between overflow-x-auto">
+              <div className="p-3.5 rounded-xl bg-[#07060b] border border-white/10 font-mono text-xs text-amber-300/90 flex items-center justify-between overflow-x-auto">
                 <code>{terminalCommand}</code>
               </div>
             </div>
@@ -1036,7 +1085,7 @@ const { reply } = await res.json();`;
                     {m.content}
                   </div>
                   {m.timestamp && (
-                    <span className="text-[10px] text-white/35 mt-1 px-0.5">
+                    <span className="text-[10px] text-white/40 mt-1 px-0.5">
                       {m.timestamp}
                     </span>
                   )}
@@ -1107,7 +1156,7 @@ const { reply } = await res.json();`;
             </form>
 
             <div className="text-center mt-2">
-              <span className="text-[10.5px] text-white/40">
+              <span className="text-[10.5px] text-white/45">
                 AI can make mistakes • Powered by{' '}
                 <span className="font-semibold text-violet-400">YourBot.site</span>
               </span>
