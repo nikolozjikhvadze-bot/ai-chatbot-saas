@@ -166,11 +166,11 @@ export default function PricingSection({
   return (
     <section
       id="pricing"
-      className="relative w-full bg-[#08070c] py-24 px-4 sm:px-6 md:px-12 lg:px-20 border-t border-white/5"
+      className="relative w-full bg-transparent py-24 px-4 sm:px-6 md:px-12 lg:px-20"
     >
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-200 mb-4 whitespace-nowrap">
+          <span className="inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 backdrop-blur-md px-4 py-1.5 text-xs font-medium text-violet-200 mb-4 whitespace-nowrap">
             <Sparkles className="w-3.5 h-3.5 text-violet-400" />
             Simple, Transparent Pricing
           </span>
@@ -200,10 +200,10 @@ export default function PricingSection({
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col justify-between rounded-2xl p-6 sm:p-7 transition-all duration-200 ${
+                className={`relative flex flex-col justify-between rounded-2xl p-6 sm:p-7 backdrop-blur-xl transition-all duration-200 ${
                   plan.highlighted
-                    ? 'bg-[#0f0d19] border border-violet-500/50 shadow-[0_0_40px_-12px_rgba(139,92,246,0.35)]'
-                    : 'bg-[#0b0a12] border border-white/10 hover:border-white/20'
+                    ? 'bg-violet-950/25 border border-violet-500/45 shadow-[0_0_45px_-12px_rgba(139,92,246,0.4)]'
+                    : 'bg-white/[0.03] border border-white/10 hover:border-white/20 hover:bg-white/[0.05]'
                 }`}
               >
                 <div>
@@ -259,7 +259,7 @@ export default function PricingSection({
                   className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer disabled:opacity-60 ${
                     plan.highlighted
                       ? 'bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/25'
-                      : 'bg-white/5 hover:bg-white/10 text-white border border-white/10'
+                      : 'bg-white/5 hover:bg-white/10 text-white border border-white/10 backdrop-blur-md'
                   }`}
                 >
                   {isRedirecting ? (
