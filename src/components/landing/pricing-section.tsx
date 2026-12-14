@@ -24,8 +24,14 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
 
   const appendEmailToWhopUrl = (baseUrl: string, email: string) => {
     if (!email) return baseUrl;
-    const separator = baseUrl.includes('?') ? '&' : '?';
-    return `${baseUrl}${separator}email=${encodeURIComponent(email)}`;
+    try {
+      const url = new URL(baseUrl);
+      url.searchParams.set('email', email);
+      url.searchParams.set('email.disabled', '1');
+      return url.toString();
+    } catch {
+      return baseUrl;
+    }
   };
 
   useEffect(() => {
@@ -102,7 +108,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
       popular: false,
       isFree: false,
       trialDays: 7,
-      ctaLink: 'https://whop.com/yourbot/yourbot-starter/',
+      ctaLink: 'https://whop.com/checkout/plan_WHaU3Xzw0nVry',
     },
     {
       id: 'pro',
@@ -121,7 +127,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
       popular: true,
       isFree: false,
       trialDays: 7,
-      ctaLink: 'https://whop.com/yourbot/yourbot-pro-plan/',
+      ctaLink: 'https://whop.com/checkout/plan_rSbXS6vO4OcIY',
     },
     {
       id: 'scale',
@@ -139,7 +145,7 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
       popular: false,
       isFree: false,
       trialDays: 7,
-      ctaLink: 'https://whop.com/yourbot/yourbot-scale/',
+      ctaLink: 'https://whop.com/checkout/plan_FtrRHrDJyeN5n',
     },
   ];
 
