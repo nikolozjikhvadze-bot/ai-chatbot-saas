@@ -13,11 +13,67 @@ const supabase = createClient(
   }
 );
 
-function verifyWhopSignature(rawBody: string, headerValue: string | null, secret: string): boolean {
-  if (!headerValue || !secret) return false;
+const PLAN_ID_MAP: Record<string, string> = {
+  plan_WHaU3Xzw0nVry: 'starter',
+  plan_rSbXS6vO4OcIY: 'pro',
+  plan_FtrRHrDJyeN5n: 'scale',
+};
 
-  // Whop აგზავნის ფორმატს "v1,<hex>" ან "t=...,v1=<hex>" ან პირდაპირ hex-ს
-  let receivedSig = headerValue.trim();
+function safeEqualString(aStr: string, bStr: string): boolean {
+  const a = Buffer.from(aStr, 'utf8');
+  const b = Buffer.from(bStr, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+function verifyWhopSignature(
+  rawBody: string,
+  headers: Headers,
+  secret: string
+): boolean {
+  if (!secret) return false;
+
+  const webhookId = headers.get('webhook-id');
+  const webhookTimestamp = headers.get('webhook-timestamp');
+  const webhookSignature = headers.get('webhook-signature');
+
+  // 1. Whop v1 Standard Webhooks verification (webhook-id + webhook-timestamp + rawBody -> base64)
+  if (webhookId && webhookTimestamp && webhookSignature) {
+    const tsNumber = Number(webhookTimestamp);
+    if (!Number.isFinite(tsNumber)) return false;
+
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    if (Math.abs(nowSeconds - tsNumber) > 300) {
+      return false;
+    }
+
+    const signedContent = `${webhookId}.${webhookTimestamp}.${rawBody}`;
+    const expectedBase64 = createHmac('sha256', secret)
+      .update(signedContent)
+      .digest('base64');
+
+    const candidates = webhookSignature
+      .split(' ')
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    for (const part of candidates) {
+      const sigValue = part.startsWith('v1,') ? part.slice(3).trim() : part;
+      if (sigValue && safeEqualString(sigValue, expectedBase64)) {
+        return true;
+      }
+    }
+  }
+
+  // 2. Legacy signature fallback (x-whop-signature / whop-signature hex)
+  const legacyHeader =
+    headers.get('x-whop-signature') ||
+    headers.get('whop-signature') ||
+    webhookSignature;
+
+  if (!legacyHeader) return false;
+
+  let receivedSig = legacyHeader.trim();
   if (receivedSig.includes('v1=')) {
     const match = receivedSig.match(/v1=([a-fA-F0-9]+)/);
     receivedSig = match ? match[1] : '';
@@ -27,13 +83,54 @@ function verifyWhopSignature(rawBody: string, headerValue: string | null, secret
 
   if (!receivedSig) return false;
 
-  const expectedSig = createHmac('sha256', secret).update(rawBody).digest('hex');
+  const expectedHex = createHmac('sha256', secret).update(rawBody).digest('hex');
+  return safeEqualString(receivedSig, expectedHex);
+}
 
-  const a = Buffer.from(receivedSig, 'utf8');
-  const b = Buffer.from(expectedSig, 'utf8');
-  if (a.length !== b.length) return false;
+function extractCustomerEmail(data: Record<string, unknown> | undefined): string {
+  if (!data) return '';
+  const userObj = data.user as Record<string, unknown> | undefined;
+  const memberObj = data.member as Record<string, unknown> | undefined;
+  const rawEmail =
+    (data.customer_email as string) ||
+    (userObj?.email as string) ||
+    (memberObj?.email as string) ||
+    (data.email as string) ||
+    '';
+  return rawEmail.trim().toLowerCase();
+}
 
-  return timingSafeEqual(a, b);
+function resolveAssignedPlan(data: Record<string, unknown> | undefined): string {
+  if (!data) return 'starter';
+
+  const planObj = data.plan as Record<string, unknown> | undefined;
+  const variantObj = data.variant as Record<string, unknown> | undefined;
+  const productObj = data.product as Record<string, unknown> | undefined;
+  const passObj = data.pass as Record<string, unknown> | undefined;
+
+  const planId =
+    (planObj?.id as string) ||
+    (data.plan_id as string) ||
+    (variantObj?.id as string) ||
+    (data.checkout_plan_id as string) ||
+    '';
+
+  if (planId && PLAN_ID_MAP[planId]) {
+    return PLAN_ID_MAP[planId];
+  }
+
+  const productName = (
+    (productObj?.name as string) ||
+    (passObj?.name as string) ||
+    (planObj?.name as string) ||
+    ''
+  ).toLowerCase();
+
+  if (productName.includes('scale')) return 'scale';
+  if (productName.includes('pro')) return 'pro';
+  if (productName.includes('starter')) return 'starter';
+
+  return 'starter';
 }
 
 export async function POST(req: Request) {
@@ -45,46 +142,50 @@ export async function POST(req: Request) {
     }
 
     const rawBody = await req.text();
-    const signature =
-      req.headers.get('x-whop-signature') ||
-      req.headers.get('whop-signature') ||
-      req.headers.get('webhook-signature');
 
-    if (!verifyWhopSignature(rawBody, signature, secret)) {
+    if (!verifyWhopSignature(rawBody, req.headers, secret)) {
       console.warn('LOG - Invalid Whop webhook signature rejected');
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
 
-    const body = JSON.parse(rawBody);
-    const action = body.action as string | undefined;
+    const body = JSON.parse(rawBody) as {
+      type?: string;
+      action?: string;
+      data?: Record<string, unknown>;
+    };
 
-    if (
-      action === 'payment.succeeded' ||
-      action === 'membership.go_live' ||
-      action === 'subscription.renewed'
-    ) {
-      const customerEmail = (body.data?.customer_email || body.data?.user?.email || '').trim().toLowerCase();
+    const eventType = body.type || body.action;
+    const data = body.data;
+    const membershipStatus = ((data?.status as string) || '').toLowerCase();
+
+    const isActivationEvent =
+      eventType === 'payment.succeeded' ||
+      eventType === 'membership.activated' ||
+      eventType === 'membership.went_valid' ||
+      eventType === 'membership.go_live' ||
+      eventType === 'subscription.renewed' ||
+      (eventType === 'membership.updated' &&
+        (membershipStatus === 'active' || membershipStatus === 'trialing'));
+
+    const isDeactivationEvent =
+      eventType === 'membership.deactivated' ||
+      eventType === 'membership.went_invalid' ||
+      eventType === 'membership.went_terminated' ||
+      eventType === 'payment.failed' ||
+      (eventType === 'membership.updated' &&
+        (membershipStatus === 'canceled' ||
+          membershipStatus === 'expired' ||
+          membershipStatus === 'past_due'));
+
+    if (isActivationEvent) {
+      const customerEmail = extractCustomerEmail(data);
       if (!customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
         return NextResponse.json({ received: true }, { status: 200 });
       }
 
-      const productName = (
-        body.data?.product?.name ||
-        body.data?.pass?.name ||
-        body.data?.plan?.name ||
-        ''
-      ).toLowerCase();
-
-      let assignedPlan = 'starter';
-      if (productName.includes('scale')) {
-        assignedPlan = 'scale';
-      } else if (productName.includes('pro')) {
-        assignedPlan = 'pro';
-      } else if (productName.includes('starter')) {
-        assignedPlan = 'starter';
-      }
-
+      const assignedPlan = resolveAssignedPlan(data);
       const safeEmailPattern = customerEmail.replace(/[%_]/g, '\\$&');
+
       const { error: updateError } = await supabase
         .from('users')
         .update({
@@ -100,6 +201,7 @@ export async function POST(req: Request) {
 
       try {
         if (process.env.DATAFAST_API_KEY) {
+          const rawAmount = Number(data?.amount ?? data?.total ?? 0);
           await fetch('https://datafa.st/api/v1/payments', {
             method: 'POST',
             headers: {
@@ -107,9 +209,9 @@ export async function POST(req: Request) {
               Authorization: `Bearer ${process.env.DATAFAST_API_KEY}`,
             },
             body: JSON.stringify({
-              amount: (body.data?.amount || body.data?.total || 0) / 100,
-              currency: body.data?.currency || 'USD',
-              transaction_id: body.data?.id || body.data?.payment_id,
+              amount: Number.isFinite(rawAmount) ? rawAmount / 100 : 0,
+              currency: (data?.currency as string) || 'USD',
+              transaction_id: (data?.id as string) || (data?.payment_id as string),
               customer_email: customerEmail,
             }),
           });
@@ -117,8 +219,8 @@ export async function POST(req: Request) {
       } catch (datafastErr) {
         console.error('LOG - DataFast API error:', datafastErr);
       }
-    } else if (action === 'membership.went_terminated' || action === 'payment.failed') {
-      const customerEmail = (body.data?.customer_email || body.data?.user?.email || '').trim().toLowerCase();
+    } else if (isDeactivationEvent) {
+      const customerEmail = extractCustomerEmail(data);
       if (customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
         const safeEmailPattern = customerEmail.replace(/[%_]/g, '\\$&');
         await supabase
