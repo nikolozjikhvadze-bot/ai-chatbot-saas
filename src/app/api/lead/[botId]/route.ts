@@ -22,11 +22,44 @@ function normalizeOrigin(origin: string | null): string | null {
   }
 }
 
+function extractHostname(origin: string | null): string | null {
+  if (!origin) return null;
+  try {
+    return new URL(origin).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+function isDevLocalhost(origin: string | null): boolean {
+  if (process.env.NODE_ENV === "production" || !origin) return false;
+  try {
+    const u = new URL(origin);
+    return u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
+}
+
+// Same derivation as /api/relay/[botId], so mobile SDK keys work for leads too.
+function getMobileApiKey(botId: string): string {
+  const secret = process.env.MOBILE_API_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  return crypto.createHmac("sha256", secret).update(botId).digest("hex").slice(0, 32);
+}
+
+function safeCompareKeys(provided: string | null, expected: string): boolean {
+  if (!provided) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 function corsHeaders(allowedOrigin: string | null): HeadersInit {
   return {
     "Access-Control-Allow-Origin": allowedOrigin ?? "*",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, x-api-key",
     Vary: "Origin",
   };
 }
@@ -76,6 +109,37 @@ export async function POST(
       { error: "Bot not found or inactive." },
       { status: 404, headers: corsHeaders(origin) },
     );
+  }
+
+  // Same origin policy as /api/relay/[botId]. Note: it does not bind a new origin
+  // (only the chat relay does that), and Origin can be spoofed outside browsers.
+  const appOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL || "https://yourbot.site");
+  const isLocalhost = isDevLocalhost(origin);
+  const isAppOrigin = Boolean(appOrigin && origin === appOrigin);
+  const isValidMobileKey = safeCompareKeys(req.headers.get("x-api-key"), getMobileApiKey(botId));
+
+  if (!isLocalhost && !isAppOrigin && !isValidMobileKey) {
+    const { data: projectMeta } = await supabaseAdmin
+      .from("projects")
+      .select("allowed_domains")
+      .eq("bot_id", botId)
+      .maybeSingle();
+
+    const allowedDomains: string[] = Array.isArray(projectMeta?.allowed_domains)
+      ? projectMeta.allowed_domains
+      : [];
+    const reqHost = extractHostname(origin);
+    const forbidden = () =>
+      NextResponse.json(
+        { error: "This bot is not authorized for this domain." },
+        { status: 403, headers: corsHeaders(origin) },
+      );
+
+    if (allowedDomains.length > 0) {
+      if (reqHost && !allowedDomains.includes(reqHost)) return forbidden();
+    } else if (bot.allowed_origin && bot.allowed_origin !== origin) {
+      return forbidden();
+    }
   }
 
   const ua = req.headers.get("user-agent") || "";

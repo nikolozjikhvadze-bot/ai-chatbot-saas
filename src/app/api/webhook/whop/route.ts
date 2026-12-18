@@ -100,8 +100,8 @@ function extractCustomerEmail(data: Record<string, unknown> | undefined): string
   return rawEmail.trim().toLowerCase();
 }
 
-function resolveAssignedPlan(data: Record<string, unknown> | undefined): string {
-  if (!data) return 'starter';
+function resolveAssignedPlan(data: Record<string, unknown> | undefined): string | null {
+  if (!data) return null;
 
   const planObj = data.plan as Record<string, unknown> | undefined;
   const variantObj = data.variant as Record<string, unknown> | undefined;
@@ -126,11 +126,13 @@ function resolveAssignedPlan(data: Record<string, unknown> | undefined): string 
     ''
   ).toLowerCase();
 
-  if (productName.includes('scale')) return 'scale';
-  if (productName.includes('pro')) return 'pro';
-  if (productName.includes('starter')) return 'starter';
+  // Whole-word matches only ("product" must not match "pro").
+  if (/\bscale\b/.test(productName)) return 'scale';
+  if (/\bpro\b/.test(productName)) return 'pro';
+  if (/\bstarter\b/.test(productName)) return 'starter';
 
-  return 'starter';
+  // Unknown plan: never guess. The caller returns an error and updates nothing.
+  return null;
 }
 
 export async function POST(req: Request) {
@@ -184,6 +186,16 @@ export async function POST(req: Request) {
       }
 
       const assignedPlan = resolveAssignedPlan(data);
+      if (!assignedPlan) {
+        console.error('LOG - Whop webhook: unknown plan, user not updated', {
+          eventType,
+          planId:
+            ((data?.plan as Record<string, unknown> | undefined)?.id as string) ||
+            (data?.plan_id as string) ||
+            null,
+        });
+        return NextResponse.json({ error: 'unknown_plan' }, { status: 422 });
+      }
       const safeEmailPattern = customerEmail.replace(/[%_]/g, '\\$&');
 
       const { error: updateError } = await supabase
