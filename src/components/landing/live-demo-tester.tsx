@@ -82,7 +82,7 @@ export default function LiveDemoTester() {
       setSiteTitle(resolvedTitle);
       setAnalyzedHost(resolvedHost);
       setThemeColor(resolvedColor);
-      setSiteContext(data.siteContext);
+      setSiteContext(data.contextToken || '');
 
       try {
         sessionStorage.setItem(
@@ -125,8 +125,7 @@ export default function LiveDemoTester() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'chat',
-          siteTitle,
-          siteContext,
+          contextToken: siteContext,
           message: q,
           history: messages,
         }),
