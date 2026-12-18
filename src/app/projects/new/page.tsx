@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from '@/context/LanguageContext';
-import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette, Upload, Lock, ArrowRight } from 'lucide-react';
+import { Sparkles, Globe, FileText, FolderGit2, Loader2, Hotel, ShoppingBag, Smartphone, Palette, Upload, Lock, ArrowRight, Stethoscope, Dumbbell } from 'lucide-react';
 
 async function safeJsonFetch(url: string, options: RequestInit): Promise<any> {
   const res = await fetch(url, options);
@@ -70,7 +70,7 @@ export default function NewProjectPage() {
   const { t } = useTranslation();
 
   const [title, setTitle] = useState('');
-  const [businessType, setBusinessType] = useState<'hotel' | 'ecom' | 'mobile_app' | 'general'>('hotel');
+  const [businessType, setBusinessType] = useState<'hotel' | 'clinic' | 'gym' | 'ecom' | 'mobile_app' | 'general'>('hotel');
   const [activeTab, setActiveTab] = useState<'url' | 'files' | 'folder'>('url');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -289,7 +289,7 @@ export default function NewProjectPage() {
         </p>
 
         {/* Business Type Selector */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-6">
           <button
             type="button"
             onClick={() => setBusinessType('hotel')}
@@ -301,6 +301,30 @@ export default function NewProjectPage() {
           >
             <Hotel className="h-4 w-4 mb-1 text-violet-400" />
             {t('bizHotel')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setBusinessType('clinic')}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
+              businessType === 'clinic'
+                ? 'border-violet-500 bg-violet-500/15 text-white shadow-lg shadow-violet-500/10'
+                : 'border-white/10 bg-white/[0.02] text-white/60 hover:bg-white/[0.05]'
+            }`}
+          >
+            <Stethoscope className="h-4 w-4 mb-1 text-sky-400" />
+            Clinic
+          </button>
+          <button
+            type="button"
+            onClick={() => setBusinessType('gym')}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
+              businessType === 'gym'
+                ? 'border-violet-500 bg-violet-500/15 text-white shadow-lg shadow-violet-500/10'
+                : 'border-white/10 bg-white/[0.02] text-white/60 hover:bg-white/[0.05]'
+            }`}
+          >
+            <Dumbbell className="h-4 w-4 mb-1 text-amber-400" />
+            Gym / Fitness
           </button>
           <button
             type="button"

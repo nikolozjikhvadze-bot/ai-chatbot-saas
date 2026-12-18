@@ -135,7 +135,7 @@ export async function PATCH(
       updatePayload.title = body.title.trim().slice(0, 120);
     }
     if (typeof body.system_prompt === "string") {
-      updatePayload.system_prompt = body.system_prompt.trim();
+      updatePayload.system_prompt = body.system_prompt.trim().slice(0, 4000);
     }
     if (typeof body.widget_color === "string" && /^#[0-9A-Fa-f]{3,8}$/.test(body.widget_color.trim())) {
       updatePayload.widget_color = body.widget_color.trim();
@@ -163,14 +163,14 @@ export async function PATCH(
 
     if (updateError) {
       console.error("Project PATCH error:", updateError);
-      return NextResponse.json({ error: updateError.message || "Failed to update settings" }, { status: 500 });
+      return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
     }
 
     if (existing.bot_id && typeof body.system_prompt === "string") {
       try {
         await supabaseAdmin
           .from("bots")
-          .update({ system_prompt: body.system_prompt.trim() })
+          .update({ system_prompt: body.system_prompt.trim().slice(0, 4000) })
           .eq("id", existing.bot_id);
       } catch {
         // non-fatal

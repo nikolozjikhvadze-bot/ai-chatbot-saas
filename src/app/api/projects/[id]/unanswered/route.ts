@@ -45,7 +45,7 @@ export async function POST(
   const { id } = await params;
   const body = await req.json().catch(() => null);
   const questionId = String(body?.questionId || "");
-  const answer = String(body?.answer || "").trim();
+  const answer = String(body?.answer || "").trim().slice(0, 1000);
 
   if (!questionId || !answer) {
     return NextResponse.json({ error: "Answer is required" }, { status: 400 });
@@ -70,6 +70,12 @@ export async function POST(
   if (!qRow) return NextResponse.json({ error: "Question not found" }, { status: 404 });
 
   const updatedPrompt = `${project.system_prompt || ""}\n\nQ: ${qRow.question}\nA: ${answer}`.trim();
+  if (updatedPrompt.length > 4000) {
+    return NextResponse.json(
+      { error: "System prompt limit reached (4000 characters). Please shorten it in settings first." },
+      { status: 400 }
+    );
+  }
 
   await Promise.all([
     supabaseAdmin

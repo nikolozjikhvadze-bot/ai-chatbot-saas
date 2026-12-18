@@ -36,34 +36,36 @@ export default function HeroTunnel() {
           </span>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.14] tracking-tight text-white mb-6">
-            {t('heroTitleLine1')}
+            {language === 'geo' ? 'აღარ დაკარგო ლიდები' : 'Stop Losing Leads'}
             <br />
             <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-white bg-clip-text text-transparent">
-              {t('heroTitleLine2')}
+              {language === 'geo' ? 'სამუშაო საათების შემდეგ.' : 'After Hours.'}
             </span>
           </h1>
 
           <p className="text-sm sm:text-base text-white/70 mb-8 leading-relaxed">
-            {t('heroDescription')}
+            {language === 'geo'
+              ? 'AI ჩატბოტი 24/7 პასუხობს კლიენტებს, აგროვებს კონტაქტებს და მომენტალურად გიგზავნის Telegram-ზე.'
+              : 'Your AI chatbot answers customer questions 24/7, captures leads, and sends them straight to your Telegram.'}
           </p>
 
-          {/* Primary + Secondary CTA Buttons */}
+          {/* Primary (No Sign-Up Live Demo) + Secondary (Create Free Bot) */}
           <div className="flex flex-wrap items-center gap-3.5 w-full">
+            <a
+              href="#live-demo"
+              className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-purple-600 px-7 py-3.5 text-sm font-semibold text-white whitespace-nowrap ring-1 ring-white/25 shadow-[0_12px_40px_-8px_rgba(168,85,247,0.8)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_16px_50px_-6px_rgba(168,85,247,0.95)] active:scale-95"
+            >
+              <Play className="h-3.5 w-3.5 text-white fill-white" />
+              <span>{language === 'geo' ? 'სცადე Live Demo (რეგისტრაციის გარეშე)' : 'Try Live Demo — No Sign-Up'}</span>
+            </a>
+
             <button
               onClick={handleCreateBot}
-              className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-purple-600 px-7 py-3.5 text-sm font-semibold text-white whitespace-nowrap ring-1 ring-white/25 shadow-[0_12px_40px_-8px_rgba(168,85,247,0.8)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_16px_50px_-6px_rgba(168,85,247,0.95)] active:scale-95 cursor-pointer"
+              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#110f1a] md:bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white/90 whitespace-nowrap md:backdrop-blur-md transition duration-200 hover:border-violet-400/45 hover:bg-white/[0.08] cursor-pointer"
             >
               <span>{language === 'geo' ? 'შექმენი უფასო ბოტი' : 'Create Free Bot'}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
-
-            <a
-              href="#live-demo"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#110f1a] md:bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white/90 whitespace-nowrap md:backdrop-blur-md transition duration-200 hover:border-violet-400/45 hover:bg-white/[0.08]"
-            >
-              <Play className="h-3.5 w-3.5 text-violet-300 fill-violet-300" />
-              <span>{language === 'geo' ? 'ნახე Live Demo' : 'Try Live Demo'}</span>
-            </a>
           </div>
 
           {/* Trust Row */}
@@ -80,11 +82,6 @@ export default function HeroTunnel() {
               <Check className="h-3.5 w-3.5 text-emerald-400" />
               {language === 'geo' ? 'უფასო პაკეტი • ბარათის გარეშე' : 'Free plan • No card required'}
             </span>
-          </div>
-
-          {/* Subtle Live Assistant Notice */}
-          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-violet-500/20 bg-[#120f1e] md:bg-violet-500/[0.07] px-4 py-2.5 text-xs font-medium text-violet-200/90 md:backdrop-blur-md w-fit">
-            <span>{t('heroDemoNotice')}</span>
           </div>
         </div>
 
