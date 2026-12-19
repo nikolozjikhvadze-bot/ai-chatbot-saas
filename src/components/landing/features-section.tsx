@@ -80,7 +80,7 @@ export default function FeaturesSection() {
             title={t('feature3Title')}
             description={t('feature3Desc')}
             glow="from-emerald-400/25"
-            badge="GDPR Compliant"
+            badge="Private & Isolated Data"
           />
 
           {/* 6. Mobile Apps (WebView & REST API) */}

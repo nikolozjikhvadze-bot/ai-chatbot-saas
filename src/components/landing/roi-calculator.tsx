@@ -104,7 +104,7 @@ export default function ROICalculator() {
               <div>
                 <div className="flex items-center gap-2 text-xs font-medium text-violet-200">
                   <TrendingUp className="h-4 w-4 text-emerald-400" />
-                  <span>Est. Recovered Revenue ({extraLeads} extra leads/mo)</span>
+                  <span>Est. Estimate based on your inputs ({extraLeads} extra leads/mo)</span>
                 </div>
                 <p className="mt-1 text-3xl font-bold text-white font-mono tabular-nums">
                   ${estimatedRevenue.toLocaleString()}/mo

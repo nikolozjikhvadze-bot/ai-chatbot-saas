@@ -130,7 +130,7 @@ const translations: Record<Language, Record<string, string>> = {
     footerSocialDesc: "დაგვიკავშირდით პლატფორმის მხარდაჭერისთვის ან შემოგვიერთდით საზოგადოებაში.",
     footerAllRights: "ყველა უფლება დაცულია.",
     footerMadeWith: "შექმნილია სიყვარულით",
-    footerSecurityNotice: "GDPR Compliant & Enterprise Data Security",
+    footerSecurityNotice: "Private & Isolated Data & Encrypted HTTPS & Isolated Bots",
 
     // დაშბორდი
     dashLoading: "იტვირთება მონაცემები...",
@@ -368,7 +368,7 @@ const translations: Record<Language, Record<string, string>> = {
     footerSocialDesc: "Reach out to platform support or join our community.",
     footerAllRights: "All rights reserved.",
     footerMadeWith: "Made with",
-    footerSecurityNotice: "GDPR Compliant & Enterprise Data Security",
+    footerSecurityNotice: "Private & Isolated Data & Encrypted HTTPS & Isolated Bots",
 
     // დაშბორდი
     dashLoading: "Loading data...",
@@ -487,7 +487,7 @@ const translations: Record<Language, Record<string, string>> = {
     planScaleDesc: "Unlimited capabilities for large projects and teams",
     featureScale1: "Unlimited AI bots",
     featureScale2: "20,000 messages / month",
-    featureScale3: "VIP 24/7 support & manager",
+    featureScale3: "Priority direct support (reply within 24h)",
   }
 };
 
