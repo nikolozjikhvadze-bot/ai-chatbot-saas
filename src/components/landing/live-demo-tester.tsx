@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Globe, Send, Sparkles, Loader2, ArrowRight, Bot, CheckCircle2 } from 'lucide-react';
+import { Globe, Send, Sparkles, Loader2, ArrowRight, Bot, CheckCircle2, Mail } from 'lucide-react';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
@@ -14,6 +14,20 @@ const QUICK_PROMPTS = [
   'What are your prices?',
   'How can I contact support?',
 ];
+
+function renderBoldText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
 
 export default function LiveDemoTester() {
   const [url, setUrl] = useState('');
@@ -35,6 +49,13 @@ export default function LiveDemoTester() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  // Post-demo email lead state
+  const [leadEmail, setLeadEmail] = useState('');
+  const [leadHoneypot, setLeadHoneypot] = useState('');
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadSent, setLeadSent] = useState(false);
+  const [leadError, setLeadError] = useState('');
 
   useEffect(() => {
     if (messages.length <= 1 && !sending) return;
@@ -61,6 +82,8 @@ export default function LiveDemoTester() {
 
     setAnalyzing(true);
     setError('');
+    setLeadSent(false);
+    setLeadError('');
 
     try {
       const res = await fetch('/api/demo', {
@@ -150,6 +173,48 @@ export default function LiveDemoTester() {
     await sendMessageText(input);
   }
 
+  async function handleLeadSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const email = leadEmail.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setLeadError('Please enter a valid email address.');
+      return;
+    }
+    if (leadHoneypot) {
+      setLeadSent(true);
+      return;
+    }
+
+    setLeadSubmitting(true);
+    setLeadError('');
+
+    try {
+      const res = await fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          website: analyzedHost ? `https://${analyzedHost}` : url.trim(),
+          source: 'live_demo',
+          company_hp: leadHoneypot,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setLeadError(data.error || 'Could not send right now. Please try again.');
+        return;
+      }
+
+      setLeadSent(true);
+      setLeadEmail('');
+    } catch {
+      setLeadError('Network error. Please try again.');
+    } finally {
+      setLeadSubmitting(false);
+    }
+  }
+
   const claimHref = analyzedHost
     ? `/projects/new?url=${encodeURIComponent(`https://${analyzedHost}`)}${
         themeColor ? `&color=${encodeURIComponent(themeColor)}` : ''
@@ -236,18 +301,80 @@ export default function LiveDemoTester() {
             </div>
 
             {siteContext ? (
-              <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 shadow-[0_12px_32px_-12px_rgba(16,185,129,0.3)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Trained & ready • Free plan (No card)</span>
+              <div className="space-y-3">
+                <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 shadow-[0_12px_32px_-12px_rgba(16,185,129,0.3)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Trained & ready • Free plan (No card)</span>
+                  </div>
+                  <Link
+                    href={claimHref}
+                    className="group inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 rounded-xl transition shrink-0 whitespace-nowrap"
+                  >
+                    <span>Keep This Bot Free ($0)</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </Link>
                 </div>
-                <Link
-                  href={claimHref}
-                  className="group inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 rounded-xl transition shrink-0 whitespace-nowrap"
-                >
-                  <span>Keep This Bot Free ($0)</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
+
+                {/* Secondary compact post-demo email capture */}
+                <div className="p-3.5 rounded-2xl border border-white/10 bg-white/[0.03]">
+                  {leadSent ? (
+                    <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>Got it! We’ll send your demo link and setup steps shortly.</span>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-xs text-white/70 mb-2.5">
+                        Want this bot on your site later? Enter your email for the link & setup steps:
+                      </p>
+                      <form onSubmit={handleLeadSubmit} className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          name="company_hp"
+                          value={leadHoneypot}
+                          onChange={(e) => setLeadHoneypot(e.target.value)}
+                          tabIndex={-1}
+                          autoComplete="off"
+                          aria-hidden="true"
+                          className="hidden"
+                        />
+                        <div className="relative flex-1">
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/40" />
+                          <input
+                            type="email"
+                            value={leadEmail}
+                            onChange={(e) => {
+                              setLeadEmail(e.target.value);
+                              if (leadError) setLeadError('');
+                            }}
+                            placeholder="you@company.com"
+                            className="w-full rounded-xl border border-white/15 bg-[#07060b] pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-violet-500 transition"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={leadSubmitting || !leadEmail.trim()}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap disabled:opacity-50 transition cursor-pointer shrink-0"
+                        >
+                          {leadSubmitting ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <span>Send me the link</span>
+                          )}
+                        </button>
+                      </form>
+                      {leadError && <p className="text-[11px] text-red-400 mt-1.5">{leadError}</p>}
+                      <p className="text-[10px] text-white/40 mt-2">
+                        No card. One email, no spam. By submitting you agree to our{' '}
+                        <Link href="/privacy" className="underline hover:text-white/65">
+                          Privacy Policy
+                        </Link>
+                        .
+                      </p>
+                    </>
+                  )}
+                </div>
               </div>
             ) : null}
           </div>
@@ -289,7 +416,7 @@ export default function LiveDemoTester() {
                   className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed ${
+                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
                       m.role === 'user'
                         ? 'text-white rounded-br-sm shadow-md'
                         : 'bg-white/[0.07] text-white/90 rounded-bl-sm border border-white/5'
@@ -304,7 +431,7 @@ export default function LiveDemoTester() {
                         : undefined
                     }
                   >
-                    {m.content}
+                    {m.role === 'assistant' ? renderBoldText(m.content) : m.content}
                   </div>
                 </div>
               ))}
