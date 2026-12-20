@@ -189,7 +189,7 @@ export default function LiveDemoTester() {
     setLeadError('');
 
     try {
-      const res = await fetch('/api/lead', {
+      const res = await fetch('/api/demo-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -349,7 +349,7 @@ export default function LiveDemoTester() {
                               if (leadError) setLeadError('');
                             }}
                             placeholder="you@company.com"
-                            className="w-full rounded-xl border border-white/15 bg-[#07060b] pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-violet-500 transition"
+                            className="w-full rounded-xl border border-white/15 bg-[#07060b] pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-violet-500 transition [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#07060b] [&:-webkit-autofill]:[-webkit-text-fill-color:#ffffff]"
                           />
                         </div>
                         <button
