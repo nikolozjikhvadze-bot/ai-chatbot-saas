@@ -14,7 +14,7 @@ const DemoLeadBody = z.object({
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  const rateLimit = await checkRateLimits([{ policy: "relayIp", key: `demo-lead:${ip}` }]);
+  const rateLimit = await checkRateLimits([{ policy: "leadIp", key: `demo-lead:${ip}` }]);
   if (!rateLimit.success) {
     return rateLimitResponse(rateLimit.retryAfter);
   }

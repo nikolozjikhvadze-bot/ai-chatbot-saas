@@ -14,7 +14,7 @@ export async function POST() {
   if (!rateLimit.success) return rateLimitResponse(rateLimit.retryAfter);
 
   return NextResponse.json(
-    { error: 'Payment status is managed by verified Stripe webhooks.' },
+    { error: 'Payment status is managed by verified Whop webhooks.' },
     { status: 410 },
   );
 }

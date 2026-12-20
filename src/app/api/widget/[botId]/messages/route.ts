@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { checkRateLimits, getClientIp, rateLimitResponse } from "@/lib/rate-limits";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,6 +22,12 @@ export async function GET(
   { params }: { params: Promise<{ botId: string }> }
 ) {
   try {
+    const ip = getClientIp(req);
+    const rateLimit = await checkRateLimits([{ policy: "publicChatIp", key: `widget-msg:${ip}` }]);
+    if (!rateLimit.success) {
+      return rateLimitResponse(rateLimit.retryAfter, corsHeaders);
+    }
+
     const { botId } = await params;
     const visitorId = req.nextUrl.searchParams.get("visitorId")?.trim() || "";
     const after = req.nextUrl.searchParams.get("after")?.trim() || "";
