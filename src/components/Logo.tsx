@@ -18,23 +18,31 @@ export default function Logo({ variant = 'full', className = 'h-8 w-auto' }: Log
       >
         <title id="yb-icon-title">YourBot Icon</title>
         <defs>
-          <linearGradient id="yb-grad" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#8B5CF6" />
-            <stop offset="1" stopColor="#D946EF" />
+          <linearGradient id="yb-neon-icon" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#7C3AED" />
+            <stop offset="0.55" stopColor="#A855F7" />
+            <stop offset="1" stopColor="#F472B6" />
+          </linearGradient>
+          <linearGradient id="yb-visor-icon" x1="16" y1="24" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#6366F1" />
+            <stop offset="0.55" stopColor="#E879F9" />
+            <stop offset="1" stopColor="#F472B6" />
           </linearGradient>
         </defs>
-        <rect x="3" y="3" width="34" height="27" rx="10" fill="url(#yb-grad)" />
-        <path d="M9 30 L9 36.5 C9 37.3 9.9 37.8 10.6 37.3 L17.5 30 Z" fill="url(#yb-grad)" />
-        <path
-          d="M13.5 10 L20 17.5 L26.5 10 M20 17.5 L20 24.5"
-          stroke="#FFFFFF"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="20" cy="17.5" r="2.4" fill="#FFFFFF" />
-        <circle cx="13.5" cy="10" r="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-        <circle cx="26.5" cy="10" r="1.5" fill="#FFFFFF" fillOpacity="0.85" />
+        <g transform="translate(-2.4, -4.2) scale(0.70)">
+          <path
+            d="M19 13H45C50.5 13 54 16.5 54 22V37C54 42.5 50.5 46 45 46H43L46.5 54.5C46.9 55.4 45.9 56.2 45.1 55.6L34.5 46H19C13.5 46 10 42.5 10 37V22C10 16.5 13.5 13 19 13Z"
+            stroke="url(#yb-neon-icon)"
+            strokeWidth="4.2"
+            strokeLinejoin="round"
+          />
+          <path d="M23 13L26 22M41 13L38 22" stroke="url(#yb-neon-icon)" strokeWidth="3.6" strokeLinecap="round" />
+          <rect x="16" y="21.5" width="32" height="13.5" rx="6.5" fill="url(#yb-visor-icon)" stroke="url(#yb-neon-icon)" strokeWidth="2.5" />
+          <rect x="13" y="25.5" width="3.5" height="6" rx="1.75" fill="#7C3AED" />
+          <rect x="47.5" y="25.5" width="3.5" height="6" rx="1.75" fill="#E879F9" />
+          <path d="M26 39.2C28 41.8 36 41.8 38 39.2" stroke="url(#yb-neon-icon)" strokeWidth="3.6" strokeLinecap="round" />
+          <path d="M47 37L48.4 41.2L52.5 42.6L48.4 44L47 48.2L45.6 44L41.5 42.6L45.6 41.2L47 37Z" fill="#FDF4FF" />
+        </g>
       </svg>
     );
   }
@@ -50,31 +58,37 @@ export default function Logo({ variant = 'full', className = 'h-8 w-auto' }: Log
     >
       <title id="yb-logo-title">YourBot Logo</title>
       <defs>
-        <linearGradient id="yb-grad-full" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#8B5CF6" />
-          <stop offset="1" stopColor="#D946EF" />
+        <linearGradient id="yb-neon-full" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#7C3AED" />
+          <stop offset="0.55" stopColor="#A855F7" />
+          <stop offset="1" stopColor="#F472B6" />
+        </linearGradient>
+        <linearGradient id="yb-visor-full" x1="16" y1="24" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#6366F1" />
+          <stop offset="0.55" stopColor="#E879F9" />
+          <stop offset="1" stopColor="#F472B6" />
         </linearGradient>
         <linearGradient id="yb-text-grad" x1="102" y1="10" x2="170" y2="30" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#A78BFA" />
           <stop offset="1" stopColor="#E879F9" />
         </linearGradient>
       </defs>
-      <g>
-        <rect x="3" y="3" width="34" height="27" rx="10" fill="url(#yb-grad-full)" />
-        <path d="M9 30 L9 36.5 C9 37.3 9.9 37.8 10.6 37.3 L17.5 30 Z" fill="url(#yb-grad-full)" />
+      <g transform="translate(-2.4, -4.2) scale(0.70)">
         <path
-          d="M13.5 10 L20 17.5 L26.5 10 M20 17.5 L20 24.5"
-          stroke="#FFFFFF"
-          strokeWidth="3"
-          strokeLinecap="round"
+          d="M19 13H45C50.5 13 54 16.5 54 22V37C54 42.5 50.5 46 45 46H43L46.5 54.5C46.9 55.4 45.9 56.2 45.1 55.6L34.5 46H19C13.5 46 10 42.5 10 37V22C10 16.5 13.5 13 19 13Z"
+          stroke="url(#yb-neon-full)"
+          strokeWidth="4.2"
           strokeLinejoin="round"
         />
-        <circle cx="20" cy="17.5" r="2.4" fill="#FFFFFF" />
-        <circle cx="13.5" cy="10" r="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-        <circle cx="26.5" cy="10" r="1.5" fill="#FFFFFF" fillOpacity="0.85" />
+        <path d="M23 13L26 22M41 13L38 22" stroke="url(#yb-neon-full)" strokeWidth="3.6" strokeLinecap="round" />
+        <rect x="16" y="21.5" width="32" height="13.5" rx="6.5" fill="url(#yb-visor-full)" stroke="url(#yb-neon-full)" strokeWidth="2.5" />
+        <rect x="13" y="25.5" width="3.5" height="6" rx="1.75" fill="#7C3AED" />
+        <rect x="47.5" y="25.5" width="3.5" height="6" rx="1.75" fill="#E879F9" />
+        <path d="M26 39.2C28 41.8 36 41.8 38 39.2" stroke="url(#yb-neon-full)" strokeWidth="3.6" strokeLinecap="round" />
+        <path d="M47 37L48.4 41.2L52.5 42.6L48.4 44L47 48.2L45.6 44L41.5 42.6L45.6 41.2L47 37Z" fill="#FDF4FF" />
       </g>
       <text
-        x="50"
+        x="48"
         y="27"
         fontFamily="'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif"
         fontSize="22"
