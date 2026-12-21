@@ -8,7 +8,7 @@ export default function StructuredData() {
     '@type': 'Organization',
     name: 'YourBot',
     url: baseUrl,
-    logo: `${baseUrl}/og-image.png`,
+    logo: `${baseUrl}/logo.png`,
   };
 
   const softwareSchema = {
@@ -18,14 +18,15 @@ export default function StructuredData() {
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, iOS, Android',
     url: baseUrl,
+    image: `${baseUrl}/og-image.png`,
     description:
       'Custom AI chatbot platform for websites and mobile apps. Deploy 24/7 customer support and lead capture with one script tag, WebView URL, or REST API.',
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'USD',
-      lowPrice: '29',
+      lowPrice: '0',
       highPrice: '139',
-      offerCount: '3',
+      offerCount: '4',
     },
   };
 
@@ -51,10 +52,10 @@ export default function StructuredData() {
       },
       {
         '@type': 'Question',
-        name: 'Is there a free trial?',
+        name: 'Is there a free plan or free trial?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, all YourBot plans (Starter at $29/mo, Pro at $69/mo, and Scale at $139/mo) include a 7-day free trial.',
+          text: 'Yes. YourBot offers a Free plan ($0/mo, 1 bot and 50 AI replies/month, no credit card required), and all paid plans (Starter at $29/mo, Pro at $69/mo, and Scale at $139/mo) include a 7-day free trial.',
         },
       },
       {
