@@ -31,8 +31,8 @@ export default function ChatWidget() {
 
   const quickReplies =
     language === 'geo'
-      ? ['ფასები და 7-დღიანი ტესტი?', 'რამდენ ხანში ეშვება?', 'მობილური აპის API?']
-      : ['Pricing & 7-Day Trial?', 'How fast is setup?', 'Mobile App API?'];
+      ? ['უფასო პაკეტი და ფასები?', 'რამდენ ხანში ეშვება?', 'მობილური აპის API?']
+      : ['Free Plan & Pricing?', 'How fast is setup?', 'Mobile App API?'];
 
   useEffect(() => {
     setMessages([{ role: 'assistant', content: t('chatbotWelcome') }]);
@@ -243,8 +243,66 @@ export default function ChatWidget() {
             {/* Header */}
             <div className="relative p-4 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-violet-600/15 via-fuchsia-600/10 to-transparent">
               <div className="flex items-center gap-3">
-                <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 text-white font-bold text-sm shadow-md shadow-violet-600/30 ring-1 ring-white/20">
-                  Y
+                <div className="relative h-9 w-9 shrink-0">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 64 64"
+                    fill="none"
+                    className="h-9 w-9 rounded-xl shadow-md shadow-violet-600/30 ring-1 ring-white/20"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="cw-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stopColor="#141024" />
+                        <stop offset="1" stopColor="#08070C" />
+                      </linearGradient>
+                      <linearGradient id="cw-neon" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stopColor="#7C3AED" />
+                        <stop offset="0.55" stopColor="#A855F7" />
+                        <stop offset="1" stopColor="#F472B6" />
+                      </linearGradient>
+                      <linearGradient id="cw-visor" x1="16" y1="24" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stopColor="#6366F1" />
+                        <stop offset="0.55" stopColor="#E879F9" />
+                        <stop offset="1" stopColor="#F472B6" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="64" height="64" rx="16" fill="url(#cw-bg)" />
+                    <path
+                      d="M19 13H45C50.5 13 54 16.5 54 22V37C54 42.5 50.5 46 45 46H43L46.5 54.5C46.9 55.4 45.9 56.2 45.1 55.6L34.5 46H19C13.5 46 10 42.5 10 37V22C10 16.5 13.5 13 19 13Z"
+                      stroke="url(#cw-neon)"
+                      strokeWidth="4.2"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M23 13L26 22M41 13L38 22"
+                      stroke="url(#cw-neon)"
+                      strokeWidth="3.6"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x="16"
+                      y="21.5"
+                      width="32"
+                      height="13.5"
+                      rx="6.5"
+                      fill="url(#cw-visor)"
+                      stroke="url(#cw-neon)"
+                      strokeWidth="2.5"
+                    />
+                    <rect x="13" y="25.5" width="3.5" height="6" rx="1.75" fill="#7C3AED" />
+                    <rect x="47.5" y="25.5" width="3.5" height="6" rx="1.75" fill="#E879F9" />
+                    <path
+                      d="M26 39.2C28 41.8 36 41.8 38 39.2"
+                      stroke="url(#cw-neon)"
+                      strokeWidth="3.6"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M47 37L48.4 41.2L52.5 42.6L48.4 44L47 48.2L45.6 44L41.5 42.6L45.6 41.2L47 37Z"
+                      fill="#FDF4FF"
+                    />
+                  </svg>
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a12]" />
                 </div>
                 <div>
