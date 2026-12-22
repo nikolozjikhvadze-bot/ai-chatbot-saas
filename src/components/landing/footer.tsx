@@ -18,9 +18,65 @@ export default function Footer() {
           {/* Brand Info */}
           <div className="md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 font-bold text-white shadow-md shadow-violet-500/20">
-                Y
-              </div>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 64 64"
+                fill="none"
+                className="h-8 w-8 shrink-0 rounded-xl shadow-md shadow-violet-500/25 ring-1 ring-white/15"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="ft-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#141024" />
+                    <stop offset="1" stopColor="#08070C" />
+                  </linearGradient>
+                  <linearGradient id="ft-neon" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#7C3AED" />
+                    <stop offset="0.55" stopColor="#A855F7" />
+                    <stop offset="1" stopColor="#F472B6" />
+                  </linearGradient>
+                  <linearGradient id="ft-visor" x1="16" y1="24" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#6366F1" />
+                    <stop offset="0.55" stopColor="#E879F9" />
+                    <stop offset="1" stopColor="#F472B6" />
+                  </linearGradient>
+                </defs>
+                <rect width="64" height="64" rx="16" fill="url(#ft-bg)" />
+                <path
+                  d="M19 13H45C50.5 13 54 16.5 54 22V37C54 42.5 50.5 46 45 46H43L46.5 54.5C46.9 55.4 45.9 56.2 45.1 55.6L34.5 46H19C13.5 46 10 42.5 10 37V22C10 16.5 13.5 13 19 13Z"
+                  stroke="url(#ft-neon)"
+                  strokeWidth="4.2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M23 13L26 22M41 13L38 22"
+                  stroke="url(#ft-neon)"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <rect
+                  x="16"
+                  y="21.5"
+                  width="32"
+                  height="13.5"
+                  rx="6.5"
+                  fill="url(#ft-visor)"
+                  stroke="url(#ft-neon)"
+                  strokeWidth="2.5"
+                />
+                <rect x="13" y="25.5" width="3.5" height="6" rx="1.75" fill="#7C3AED" />
+                <rect x="47.5" y="25.5" width="3.5" height="6" rx="1.75" fill="#E879F9" />
+                <path
+                  d="M26 39.2C28 41.8 36 41.8 38 39.2"
+                  stroke="url(#ft-neon)"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M47 37L48.4 41.2L52.5 42.6L48.4 44L47 48.2L45.6 44L41.5 42.6L45.6 41.2L47 37Z"
+                  fill="#FDF4FF"
+                />
+              </svg>
               <span className="text-lg font-bold bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent">
                 YourBot
               </span>
