@@ -28,6 +28,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useTheme, type ThemeMode } from '@/context/ThemeContext';
+import Logo from '@/components/Logo';
 
 type SettingsSection = 'appearance' | 'account' | 'billing' | 'notifications';
 
@@ -220,30 +221,7 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3">
             <div className="flex items-center gap-3 sm:gap-4">
               <Link href="/" className="flex items-center gap-2.5 group">
-                <svg
-                  className="h-8 w-8 shrink-0 group-hover:scale-105 transition"
-                  viewBox="0 0 40 40"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="yb-settings-grad" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-                      <stop offset="0" stopColor="#8B5CF6" />
-                      <stop offset="1" stopColor="#D946EF" />
-                    </linearGradient>
-                  </defs>
-                  <rect x="3" y="3" width="34" height="27" rx="10" fill="url(#yb-settings-grad)" />
-                  <path d="M9 30 L9 36.5 C9 37.3 9.9 37.8 10.6 37.3 L17.5 30 Z" fill="url(#yb-settings-grad)" />
-                  <path
-                    d="M13.5 10 L20 17.5 L26.5 10 M20 17.5 L20 24.5"
-                    stroke="#FFFFFF"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="20" cy="17.5" r="2.4" fill="#FFFFFF" />
-                </svg>
+                <Logo variant="icon" className="h-8 w-8 shrink-0 group-hover:scale-105 transition" />
                 <span className="text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
                   <span className="yb-text-primary text-white">Your</span>
                   <span className="text-violet-500">Bot</span>
