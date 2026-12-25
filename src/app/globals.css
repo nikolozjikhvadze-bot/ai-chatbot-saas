@@ -84,13 +84,9 @@ pre,
    dark glassmorphic landing sections stay 100% untouched.
    ========================================================= */
 
-html[data-theme="light"],
-html[data-theme="light"] body {
-  --background: #f5f6fb;
-  --foreground: #0f1117;
-  background-color: #f5f6fb !important;
-  color: #0f1117 !important;
-}
+/* Keep global html/body dark so transparent landing page sections
+   NEVER turn white-text-on-white-background when workspace is Light.
+   Light theme applies strictly to workspace shells (.yb-app-shell, .yb-dashboard-root). */
 
 /* Smooth theme transition */
 .yb-app-shell,
