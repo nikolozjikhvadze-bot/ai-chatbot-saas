@@ -20,6 +20,7 @@ import {
   Menu,
   X,
   AlertTriangle,
+  Settings,
 } from 'lucide-react';
 import TrialSuccessModal from '@/components/TrialSuccessModal';
 
@@ -168,6 +169,13 @@ export default function DashboardPage() {
               >
                 Pricing
               </Link>
+              <Link
+                href="/settings"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium text-white/75 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                <span>Settings</span>
+              </Link>
             </nav>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -239,6 +247,14 @@ export default function DashboardPage() {
                 className="rounded-xl px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/5 hover:text-white transition"
               >
                 Pricing
+              </Link>
+              <Link
+                href="/settings"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white/90 hover:bg-white/5 hover:text-white transition"
+              >
+                <Settings className="h-3.5 w-3.5 text-violet-400" />
+                <span>Settings</span>
               </Link>
             </div>
           )}

@@ -77,3 +77,85 @@ pre,
 .yb-shake {
   animation: ybShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
+
+/* =========================================================
+   YourBot Theme System (Dark default + refined Light mode)
+   Strictly scoped to html[data-theme="light"] so default
+   dark glassmorphic landing sections stay 100% untouched.
+   ========================================================= */
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  --background: #f6f7fb;
+  --foreground: #0f1117;
+  background-color: #f6f7fb !important;
+  color: #0f1117 !important;
+}
+
+/* Dashboard & Settings premium light surfaces */
+html[data-theme="light"] .yb-app-shell {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(124, 58, 237, 0.10), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 95% 95%, rgba(217, 70, 239, 0.07), transparent 60%),
+    #f6f7fb !important;
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-glass-nav {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-color: rgba(15, 17, 23, 0.09) !important;
+  box-shadow: 0 10px 35px -12px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] .yb-surface-card {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 17, 23, 0.09) !important;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -18px rgba(15, 23, 42, 0.10) !important;
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-subtle-card {
+  background: rgba(241, 243, 249, 0.85) !important;
+  border-color: rgba(15, 17, 23, 0.08) !important;
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-text-primary {
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-text-muted {
+  color: #525866 !important;
+}
+
+html[data-theme="light"] .yb-text-subtle {
+  color: #71788a !important;
+}
+
+html[data-theme="light"] .yb-divider {
+  border-color: rgba(15, 17, 23, 0.08) !important;
+}
+
+html[data-theme="light"] .yb-nav-link {
+  color: #4b5563 !important;
+}
+
+html[data-theme="light"] .yb-nav-link:hover {
+  color: #0f1117 !important;
+  background: rgba(15, 17, 23, 0.05) !important;
+}
+
+html[data-theme="light"] .yb-nav-link-active {
+  color: #5b21b6 !important;
+  background: rgba(124, 58, 237, 0.10) !important;
+}
+
+/* Soft smooth theme switch transition */
+.yb-app-shell,
+.yb-glass-nav,
+.yb-surface-card,
+.yb-subtle-card {
+  transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}

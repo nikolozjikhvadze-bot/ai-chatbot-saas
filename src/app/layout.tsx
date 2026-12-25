@@ -7,6 +7,7 @@ import ClarityTracker from "@/components/ClarityTracker";
 import StructuredData from "@/components/seo/StructuredData";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -136,11 +137,33 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <ClerkProvider appearance={clerkAppearance}>
       <LanguageProvider>
+        <ThemeProvider>
         <html
           lang="en"
+          data-theme="dark"
+          suppressHydrationWarning
           className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
         >
           <head>
+            {/* Theme bootstrap (prevents flash, defaults to dark) */}
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `
+                  (function () {
+                    try {
+                      var t = localStorage.getItem('yourbot-theme') || 'dark';
+                      var r = t === 'system'
+                        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                        : (t === 'light' ? 'light' : 'dark');
+                      document.documentElement.dataset.theme = r;
+                      document.documentElement.classList.remove('dark', 'light');
+                      document.documentElement.classList.add(r);
+                      document.documentElement.style.colorScheme = r;
+                    } catch (e) {}
+                  })();
+                `,
+              }}
+            />
             {/* Meta Pixel Base Code */}
             <script
               dangerouslySetInnerHTML={{
@@ -205,6 +228,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ChatWidget />
           </body>
         </html>
+        </ThemeProvider>
       </LanguageProvider>
     </ClerkProvider>
   );
