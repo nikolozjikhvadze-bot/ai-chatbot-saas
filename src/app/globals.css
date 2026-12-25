@@ -159,3 +159,100 @@ html[data-theme="light"] .yb-nav-link-active {
 .yb-subtle-card {
   transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
 }
+
+/* Crisp high-contrast violet badges & icons in Light mode */
+html[data-theme="light"] .text-violet-300,
+html[data-theme="light"] .text-violet-400 {
+  color: #6d28d9 !important;
+}
+
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html[data-theme="light"] .text-rose-400 {
+  color: #be123c !important;
+}
+
+html[data-theme="light"] .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html[data-theme="light"] .yb-pill-violet {
+  background: rgba(109, 40, 217, 0.10) !important;
+  border-color: rgba(109, 40, 217, 0.28) !important;
+  color: #5b21b6 !important;
+}
+
+/* Dashboard light-mode adaptations (strictly scoped to data-theme="light") */
+html[data-theme="light"] .yb-dashboard-root {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(124, 58, 237, 0.10), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 95% 95%, rgba(217, 70, 239, 0.07), transparent 60%),
+    #f6f7fb !important;
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root header > div {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(15, 17, 23, 0.09) !important;
+  box-shadow: 0 10px 35px -12px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root nav {
+  background: rgba(15, 17, 23, 0.04) !important;
+  border-color: rgba(15, 17, 23, 0.07) !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root .text-white {
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root .text-white\/65,
+html[data-theme="light"] .yb-dashboard-root .text-white\/70,
+html[data-theme="light"] .yb-dashboard-root .text-white\/75,
+html[data-theme="light"] .yb-dashboard-root .text-white\/80,
+html[data-theme="light"] .yb-dashboard-root .text-white\/60,
+html[data-theme="light"] .yb-dashboard-root .text-white\/55,
+html[data-theme="light"] .yb-dashboard-root .text-white\/50 {
+  color: #4b5563 !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root .bg-gradient-to-r.from-violet-600.to-fuchsia-600,
+html[data-theme="light"] .yb-dashboard-root .bg-gradient-to-r.from-violet-600.to-fuchsia-600 *,
+html[data-theme="light"] .yb-dashboard-root .bg-gradient-to-r.from-amber-500.to-rose-500,
+html[data-theme="light"] .yb-dashboard-root .bg-gradient-to-r.from-amber-500.to-rose-500 * {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root [class*="border-white\/"] {
+  border-color: rgba(15, 17, 23, 0.10) !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root [class*="bg-white\/\[0\.0"],
+html[data-theme="light"] .yb-dashboard-root [class*="bg-\[#0c0a14\]"],
+html[data-theme="light"] .yb-dashboard-root [class*="bg-\[#0d0b16\]"] {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root input {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 17, 23, 0.14) !important;
+  color: #0f1117 !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root input::placeholder {
+  color: #6b7280 !important;
+}
+
+html[data-theme="light"] .yb-dashboard-root .text-violet-200 {
+  color: #5b21b6 !important;
+}
+
+/* Keep light-mode contrast sharp inside Settings pill & preview cards */
+html[data-theme="light"] .yb-pill-badge {
+  background: rgba(109, 40, 217, 0.10) !important;
+  border-color: rgba(109, 40, 217, 0.25) !important;
+  color: #5b21b6 !important;
+}

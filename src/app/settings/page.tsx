@@ -260,7 +260,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-300">
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border yb-pill-badge border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-300">
                 <SettingsIcon className="h-3 w-3" />
                 Settings
               </span>
@@ -279,7 +279,7 @@ export default function SettingsPage() {
       {/* Main Layout */}
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 md:px-10 pt-24 sm:pt-28 pb-16">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-400 mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full border yb-pill-badge border-violet-500/25 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-400 mb-3">
             <Sparkles className="h-3 w-3" />
             <span>Workspace Preferences</span>
           </div>
@@ -365,7 +365,7 @@ export default function SettingsPage() {
                       Choose how YourBot looks in your workspace. Changes save instantly on this browser.
                     </p>
                   </div>
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-400">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border yb-pill-badge border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-400">
                     {mounted && resolvedTheme === 'light' ? (
                       <Sun className="h-3 w-3" />
                     ) : (

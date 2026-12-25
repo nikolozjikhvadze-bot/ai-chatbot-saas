@@ -85,7 +85,7 @@ export default function DashboardPage() {
   const isAtLimit = !isPaid && monthlyReplies >= limit;
 
   return (
-    <div className="relative min-h-svh bg-[#07060a] text-white flex flex-col overflow-x-hidden">
+    <div className="yb-dashboard-root relative min-h-svh bg-[#07060a] text-white flex flex-col overflow-x-hidden">
       {/* Ambient Background Glow */}
       <div className="hidden md:block pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[820px] rounded-full bg-violet-600/15 blur-[140px]" />
