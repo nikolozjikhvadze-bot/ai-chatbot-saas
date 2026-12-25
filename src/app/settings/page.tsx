@@ -335,8 +335,8 @@ export default function SettingsPage() {
                   <span
                     className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
                       active
-                        ? 'border-violet-400/40 bg-violet-500/20 text-violet-300'
-                        : 'border-white/10 bg-white/[0.03] text-white/50 group-hover:text-white/80'
+                        ? 'yb-sidebar-icon-active border-violet-400/40 bg-violet-500/20 text-violet-300'
+                        : 'yb-sidebar-icon-inactive border-white/10 bg-white/[0.03] text-white/50 group-hover:text-white/80'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
