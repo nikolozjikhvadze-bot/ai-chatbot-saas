@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Moon, Send, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
+import { Moon, Send, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/context/LanguageContext';
 
 interface HeroChatLoopProps {
@@ -169,26 +169,10 @@ export default function HeroChatLoop({ onCreateBot }: HeroChatLoopProps) {
           </div>
         </div>
 
-        {/* Tiny demo label row */}
-        <div className="relative flex items-center justify-between px-4 pt-2.5 pb-1">
-          <span className="text-[10px] uppercase tracking-wider text-white/40 font-medium">
-            {copy.demoLabel}
-          </span>
-          {!prefersReducedMotion && (
-            <button
-              type="button"
-              onClick={() => setCycle((c) => c + 1)}
-              className="inline-flex items-center gap-1 text-[10px] text-white/45 hover:text-white/80 transition cursor-pointer"
-              aria-label={copy.replay}
-            >
-              <RotateCcw className="h-2.5 w-2.5" />
-              {copy.replay}
-            </button>
-          )}
-        </div>
+
 
         {/* Chat Area (fixed min-height so zero layout shift!) */}
-        <div className="relative px-4 pt-2 pb-3 min-h-[296px] flex flex-col gap-2.5 justify-start">
+        <div className="relative px-4 pt-4 pb-3 min-h-[304px] flex flex-col gap-2.5 justify-start">
           <AnimatePresence mode="popLayout">
             {step >= 1 && (
               <motion.div

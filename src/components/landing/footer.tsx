@@ -202,7 +202,7 @@ export default function Footer() {
                 href="mailto:yourbot95@gmail.com"
                 className="inline-flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-white/75 transition hover:border-violet-500/40 hover:bg-white/[0.06] hover:text-white"
               >
-                Questions? yourbot95@gmail.com — answered 24/7.
+                yourbot95@gmail.com
               </a>
             </div>
           </div>
