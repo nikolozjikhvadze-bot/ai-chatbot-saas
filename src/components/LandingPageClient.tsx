@@ -281,9 +281,9 @@ export default function LandingPageClient() {
 
       {/* SECTIONS */}
       <HeroTunnel />
+      <LiveDemoTester />
       <FeaturesSection />
       <HowItWorksSection />
-      <LiveDemoTester />
       <IndustryPreviewSection />
       <ROICalculator />
       <ComparisonSection />

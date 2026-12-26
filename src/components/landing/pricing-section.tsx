@@ -389,14 +389,16 @@ export default function PricingSection({ isPaid = false, activePlan = null }: Pr
                     </a>
                   )}
 
-                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/50 pt-1">
-                    <ShieldCheck className="h-3 w-3 text-violet-400" />
+                  <div className="flex items-start justify-center gap-1.5 text-center text-[11px] font-medium text-white/55 pt-1 leading-relaxed">
+                    <ShieldCheck className="h-3 w-3 mt-0.5 shrink-0 text-violet-400" />
                     <span>
                       {plan.isFree
                         ? language === 'geo'
                           ? 'ბარათი არ არის საჭირო'
                           : 'No credit card required'
-                        : t('whopSecurePayment')}
+                        : language === 'geo'
+                          ? `პირველი 7 დღე უფასო, შემდეგ ${isAnnual ? `${plan.priceAnnual}/წელი` : `${plan.priceMonthly}/თვე`}. გადახდას მართავს Whop; გაუქმება ნებისმიერ დროს.`
+                          : `First 7 days free, then ${isAnnual ? `${plan.priceAnnual}/year` : `${plan.priceMonthly}/month`}. Billing is handled by Whop; cancel any time.`}
                     </span>
                   </div>
                 </div>

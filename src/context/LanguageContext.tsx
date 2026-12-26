@@ -60,11 +60,11 @@ const translations: Record<Language, Record<string, string>> = {
     faqQ2: "რა მონაცემებზე შემიძლია ვასწავლო AI ასისტენტი?",
     faqA2: "თქვენ შეგიძლიათ ატვირთოთ ნებისმიერი ტექსტური დოკუმენტი (PDF, Word), მიუთითოთ თქვენი ვებსაიტის ბმული (URL) ან ხელით ჩაწიროთ კითხვა-პასუხები. ბოტი წამებში ისწავლის ამ ინფორმაციას და მხოლოდ თქვენს მონაცემებზე დაყრდნობით უპასუხებს მომხმარებლებს.",
     faqQ3: "შემიძლია თუ არა უფასოდ გამოვცადო?",
-    faqA3: "დიახ! თქვენ იღებთ 7-დღიან უფასო საცდელ პერიოდს (Free Trial), რათა სრულად გამოსცადოთ პლატფორმის შესაძლებლობები და ნახოთ, როგორ ეხმარება ის თქვენს ბიზნესს.",
+    faqA3: "დიახ! შეგიძლიათ მთავარ გვერდზე რეგისტრაციის გარეშე გამოსცადოთ ლაივ დემო, დაიწყოთ $0 უფასო გეგმით (1 ბოტი, 50 AI პასუხი თვეში, ბარათის გარეშე), ან ჩართოთ ნებისმიერი ფასიანი გეგმა ($29/$69/$139) 7-დღიანი უფასო საცდელი პერიოდით.",
     faqQ4: "უსაფრთხოა თუ არა ჩემი ბიზნესის მონაცემები?",
     faqA4: "დიახ, სრულად უსაფრთხოა. თქვენი მონაცემები გამოიყენება მხოლოდ თქვენივე ჩატბოტის საპასუხოდ და არასოდეს გადაეცემა მესამე პირებს ან ზოგადი AI მოდელების დასატრენინგებლად.",
     faqQ5: "შემიძლია თუ არა გამოიწერის გაუქმება ნებისმიერ დროს?",
-    faqA5: "დიახ, არანაირი გრძელვადიანი კონტრაქტი არ არის. გამოიწერის გაუქმება ან შეცვლა შეგიძლიათ ნებისმიერ დროს, 1 დაწკაპუნებით Whop-ის მართვის პანელიდან.",
+    faqA5: "დიახ, არანაირი გრძელვადიანი კონტრაქტი არ არის. გადახდებს მართავს Whop და გამოწერის გაუქმება ან შეცვლა შეგიძლიათ ნებისმიერ დროს 1 დაწკაპუნებით Whop-ის მართვის პანელიდან (whop.com/hub/).",
 
     // How It Works სექცია
     howTitlePrefix: "როგორ შევქმნათ",
@@ -298,11 +298,11 @@ const translations: Record<Language, Record<string, string>> = {
     faqQ2: "What data can I train my AI assistant on?",
     faqA2: "You can upload text documents (PDF, Word), provide your website URL, or manually enter Q&As. The bot learns your content in seconds and only answers based on your data.",
     faqQ3: "Can I try it for free?",
-    faqA3: "Yes! You get a 7-day free trial to test all features and see how it works for your business.",
+    faqA3: "Yes! You can test the live demo right on the homepage with no signup, start on our $0 Free plan (1 bot, 50 AI replies/month, no credit card required), or try any paid plan ($29/$69/$139) free for 7 days.",
     faqQ4: "Is my business data secure?",
     faqA4: "Yes, completely secure. Your data is used strictly to power your chatbot and is never shared with third parties or used to train public AI models.",
     faqQ5: "Can I cancel my subscription anytime?",
-    faqA5: "Yes, there are no long-term contracts. You can cancel or change your plan anytime with 1 click from your Whop dashboard.",
+    faqA5: "Yes, there are no long-term contracts. Billing is handled by Whop, and you can cancel or change your plan anytime with 1 click from your Whop dashboard (whop.com/hub/).",
 
     // How It Works სექცია
     howTitlePrefix: "How to Build",

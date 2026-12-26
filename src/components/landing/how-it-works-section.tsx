@@ -191,9 +191,9 @@ export default function HowItWorksSection() {
                   <video
                     controls
                     playsInline
-                    preload="none"
-                    className="w-full aspect-video object-contain"
-                    src="/tutorial.mp4"
+                    preload="metadata"
+                    className="w-full aspect-video bg-[#09080f] object-contain"
+                    src="/tutorial.mp4#t=0.5"
                   >
                     Your browser does not support the video tag.
                   </video>
